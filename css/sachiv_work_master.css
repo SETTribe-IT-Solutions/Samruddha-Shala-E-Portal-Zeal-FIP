@@ -1,0 +1,145 @@
+    .main-card {
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        border-top: 4px solid #0dcaf0; /* Teal top border matching image */
+        padding: 30px;
+        margin-top: 10px;
+    }
+
+    
+    .page-title {
+        color: #1e293b;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 8px;
+    }
+    .title-underline {
+        height: 3px;
+        background-color: #3b82f6; /* Blue underline */
+        width: 140px;
+        margin: 0 auto 30px auto;
+        border-radius: 2px;
+    }
+
+    .search-input {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        height: 40px !important;
+        line-height: 38px !important;
+        box-sizing: border-box;
+    }
+    .input-group-text {
+        height: 40px !important;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+    }
+    #filterTaluka, #filterSchool {
+        border: 1px solid #6a1b9a;
+        color: #6a1b9a;
+        height: 40px !important;
+        padding: 0 36px 0 12px !important;
+        line-height: 38px !important;
+        box-sizing: border-box;
+    }
+    #filterTaluka:focus, #filterSchool:focus {
+        box-shadow: 0 0 0 0.25rem rgba(106, 27, 154, 0.25);
+        border-color: #5b168f;
+    }
+    .btn-export {
+        background-color: #10b981; /* Green exact match */
+        color: white;
+        border: none;
+        font-weight: 500;
+        padding: 0 20px;
+        height: 40px !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+    .btn-export:hover { background-color: #059669; color: white; }
+
+    /* Table Styles */
+    .table-container {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .table {
+        margin-bottom: 0;
+    }
+    .table thead {
+        background: linear-gradient(90deg, #6a1b9a 0%, #8e44ad 100%);
+    }
+    .table thead th {
+        background: transparent;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 13px;
+        text-align: center;
+        vertical-align: middle;
+        border: none;
+        border-right: 1px solid rgba(255, 255, 255, 0.15);
+        border-bottom: 2px solid #5b168f;
+        padding: 5px 8px;
+    }
+    .table thead th:last-child {
+        border-right: none;
+    }
+    .table tbody td {
+        vertical-align: middle;
+        text-align: center;
+        font-size: 13px;
+        color: #334155;
+        border: 1px solid #e2e8f0;
+        padding: 12px 10px;
+    }
+    
+    /* Buttons & Badges */
+    .btn-view {
+        background: linear-gradient(135deg, #6a1b9a 0%, #8e44ad 100%);
+        color: white;
+        border: none;
+        font-size: 12px;
+        padding: 4px 16px;
+        font-weight: 500;
+        border-radius: 4px;
+    }
+    .badge-status {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 12px;
+        display: inline-block;
+    }
+    .status-progress { background-color: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; }
+    .status-completed { background-color: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
+    .status-pending { background-color: #ffefc2; color: #d97706; border: 1px solid #fde68a; }
+    
+    .btn-reminder, .btn-blocker {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 4px;
+        border: none;
+        color: white;
+    }
+    .btn-reminder { background-color: #f59e0b; } /* Orange */
+    .btn-blocker { background-color: #ef4444; } /* Red */
+    
+    /* Pagination */
+    .entries-text { font-size: 13px; color: #64748b; }
+    .page-link { font-size: 13px; color: #64748b; border-color: #e2e8f0; padding: 6px 12px; }
+    .page-item.active .page-link { background-color: #2563eb; border-color: #2563eb; color: #fff; }
+    
+    /* Footer matching image */
+    .custom-footer {
+        text-align: center;
+        font-size: 13px;
+        color: #475569;
+        margin-top: 40px;
+        margin-bottom: 20px;
+        font-weight: 500;
+    }
