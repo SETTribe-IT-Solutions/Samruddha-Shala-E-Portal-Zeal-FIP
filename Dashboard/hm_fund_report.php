@@ -82,7 +82,6 @@ if($stmt2) {
     <link href="css/hm_dashboard.css?v=2.0.3" rel="stylesheet">
     <link href="../css/hm_fund_report.css" rel="stylesheet">
 
-    
 </head>
 
 <body class="hm-dashboard-page">
