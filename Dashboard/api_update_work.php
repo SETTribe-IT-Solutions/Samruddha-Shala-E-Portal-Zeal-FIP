@@ -1,28 +1,22 @@
 <?php
 header("Content-Type: application/json");
-
 session_start();
-// Default user ID if session not set for the CEO/Admin.
-$created_by = isset($_SESSION['user_id']) ? $_SESSION['user_id'] : 1; 
 
-$host = "82.25.121.144";
-$username = "u196817721_S_Eportal_U";
-$password = "Sam_shalaEportal@2026";
-$database = "u196817721_S_shalaEportal";
-
-$conn = mysqli_connect($host, $username, $password, $database);
-
-if (!$conn) {
-    echo json_encode(["status" => false, "message" => "Database connection failed"]);
+// Restrict access to logged-in CEO only
+if (empty($_SESSION['user_id']) || empty($_SESSION['username']) || strtoupper($_SESSION['role'] ?? '') !== 'CEO') {
+    echo json_encode(["status" => false, "message" => "Unauthorized access."]);
     exit;
 }
+
+require_once '../include/dbConfig.php';
 
 $input = json_decode(file_get_contents('php://input'), true);
 if (!$input) {
-    echo json_encode(["status" => false, "message" => "Invalid JSON payload"]);
+    echo json_encode(["status" => false, "message" => "Invalid JSON payload."]);
     exit;
 }
 
+$work_id = intval($input['work_id'] ?? 0);
 $school_name = trim($input['school_name'] ?? '');
 $assigned_to = trim($input['assigned_to'] ?? '');
 $work_type_id = intval($input['work_type_id'] ?? 0);
@@ -31,6 +25,10 @@ $additional_notes = trim($input['additional_notes'] ?? '');
 $stages = $input['stages'] ?? [];
 
 // Validation
+if ($work_id <= 0) {
+    echo json_encode(["status" => false, "message" => "Invalid work ID."]);
+    exit;
+}
 if (empty($school_name)) {
     echo json_encode(["status" => false, "message" => "School Name is required."]);
     exit;
@@ -94,46 +92,34 @@ $work_name_text = $row_name['work_name'];
 // Database Transaction
 mysqli_begin_transaction($conn);
 try {
-    $stmt = mysqli_prepare($conn, "INSERT INTO work_master (school_name, assigned_to, work_type_id, work_name_id, additional_notes, created_by) VALUES (?, ?, ?, ?, ?, ?)");
-    mysqli_stmt_bind_param($stmt, "ssiisi", $school_name, $assigned_to, $work_type_id, $work_name_id, $additional_notes, $created_by);
+    // 1. Update work_master
+    $stmt = mysqli_prepare($conn, "UPDATE work_master SET school_name = ?, assigned_to = ?, work_type_id = ?, work_name_id = ?, additional_notes = ? WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, "ssiisi", $school_name, $assigned_to, $work_type_id, $work_name_id, $additional_notes, $work_id);
     mysqli_stmt_execute($stmt);
-    $work_id = mysqli_insert_id($conn);
     mysqli_stmt_close($stmt);
 
+    // 2. Delete existing stages
+    $stmt_del = mysqli_prepare($conn, "DELETE FROM work_stages WHERE work_id = ?");
+    mysqli_stmt_bind_param($stmt_del, "i", $work_id);
+    mysqli_stmt_execute($stmt_del);
+    mysqli_stmt_close($stmt_del);
+
+    // 3. Insert new stages
     $stmt_stage = mysqli_prepare($conn, "INSERT INTO work_stages (work_id, stage_name, stage_percentage) VALUES (?, ?, ?)");
-    
-    $stage_names = [];
-    $stage_pcts = [];
-    
     foreach ($stages as $stage) {
         $name = trim($stage['name']);
         $pct = floatval($stage['percentage']);
-        
-        // Insert into work_stages
         mysqli_stmt_bind_param($stmt_stage, "isd", $work_id, $name, $pct);
         mysqli_stmt_execute($stmt_stage);
-
-        $stage_names[] = $name;
-        $stage_pcts[] = $pct;
     }
     mysqli_stmt_close($stmt_stage);
 
-    // Prepare comma-separated strings for ceo_create_stage
-    $stages_str = implode(', ', $stage_names);
-    $percentages_str = implode(', ', $stage_pcts);
-
-    // Insert into ceo_create_stage (singular)
-    $stmt_ceo_stage = mysqli_prepare($conn, "INSERT INTO ceo_create_stage (work_type, work_name, stages, percentages, remarks) VALUES (?, ?, ?, ?, ?)");
-    mysqli_stmt_bind_param($stmt_ceo_stage, "sssss", $work_type_name, $work_name_text, $stages_str, $percentages_str, $additional_notes);
-    mysqli_stmt_execute($stmt_ceo_stage);
-    mysqli_stmt_close($stmt_ceo_stage);
-
     mysqli_commit($conn);
-    echo json_encode(["status" => true, "message" => "Work created successfully."]);
+    echo json_encode(["status" => true, "message" => "Work updated successfully."]);
 
 } catch (Exception $e) {
     mysqli_rollback($conn);
-    echo json_encode(["status" => false, "message" => "Failed to save work. Error: " . $e->getMessage()]);
+    echo json_encode(["status" => false, "message" => "Failed to update work: " . $e->getMessage()]);
 }
 
 mysqli_close($conn);
