@@ -61,8 +61,8 @@ if ($current_dir === 'Dashboard') {
 <?php if($role == 'CEO') { ?>
 
     <li><a href="ceo_dashboard.php"><i class="fa-solid fa-gauge"></i><span data-i18n="sideDashboard">CEO Dashboard</span></a></li>
-    <li><a href="ceo_task_management.php"><i class="fa-solid fa-circle-plus"></i><span data-i18n="sideCreateStages">Create Stages</span></a></li>
-    <li><a href="ceo_create_work.php"><i class="fa-solid fa-list-check"></i><span data-i18n="sideStagesReport">Stages Report</span></a></li>
+    <li><a href="ceo_create_work.php"><i class="fa-solid fa-circle-plus"></i><span data-i18n="sideCreateStages">Create Stages</span></a></li>
+    <li><a href="ceo_task_management.php"><i class="fa-solid fa-list-check"></i><span data-i18n="sideStagesReport">Stages Report</span></a></li>
     <li><a href="work_report.php"><i class="fa-solid fa-file-lines"></i><span data-i18n="sideWorkReport">Work Report</span></a></li>
     <li><a href="funding_report.php"><i class="fa-solid fa-file-invoice-dollar"></i><span data-i18n="sideFundingReport">Funding Report</span></a></li>
     <li><a href="create_user.php"><i class="fa-solid fa-user-plus"></i><span data-i18n="sideCreateUser">Create User</span></a></li>
@@ -79,8 +79,8 @@ if ($current_dir === 'Dashboard') {
     <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
     <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
     <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> HM Work Master</a></li>
-    <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
-    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
+    <li><a href="hm_utilization.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
+    <li><a href="amount_utilization.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
     <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
 
 <?php } ?>
