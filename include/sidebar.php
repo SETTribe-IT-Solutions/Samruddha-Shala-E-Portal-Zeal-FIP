@@ -74,17 +74,18 @@ if ($current_dir === 'Dashboard') {
 <?php } elseif($role == 'SACHIV') { ?>
 
     <li><a href="sachiv_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-list"></i> Sachiv Work Master</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li>
+    <li><a href="sachiv_work_master.php"><i class="fa-solid fa-list"></i> Sachiv Work Master</a></li>
+    <li><a href="Financial_Master.php"><i class="fa-solid fa-coins"></i> Financial Master</a></li>
+    <!-- <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li> -->
 
 <?php } elseif($role == 'HM') { ?>
 
     <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
-    <li><a href="update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Update Work Progress</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-school"></i> HM Work Master</a></li>
-    <li><a href="hm_utilization.php"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Utilization</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li>
-    <li><a href="notification.php"><i class="fa-solid fa-bell"></i> Notification</a></li>
+    <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
+    <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> HM Work Master</a></li>
+    <li><a href="hm_utilization.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
+    <li><a href="amount_utilization.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
+    <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
 
 <?php } ?>
 
@@ -190,7 +191,3 @@ function showMaintenanceModal(event) {
     });
 }
 </script>
-<head>
-    <link rel="stylesheet" href="<?php echo $root_prefix; ?>css/style.css?v=1.0.1">
-    <link rel="stylesheet" href="<?php echo $root_prefix; ?>css/sidebar.css?v=1.0.1">
-</head>
