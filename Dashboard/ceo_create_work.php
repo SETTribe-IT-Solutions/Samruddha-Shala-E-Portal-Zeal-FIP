@@ -17,7 +17,6 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
     <link href="css/style.css" rel="stylesheet">
     <link href="../css/sidebar.css" rel="stylesheet">
     <link rel="stylesheet" href="css/ceo_create_work.css">
-   
 </head>
 <body class="ceo-dashboard-page">
     <div id="wrapper">
@@ -27,6 +26,8 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
             <div class="ceo-fixed-header">
                 <?php include '../include/website_header.php'; ?>
             </div>
+            
+            <!-- Navbar Header with Language Switcher -->
             <nav class="navbar navbar-expand-lg navbar-light p-3" style="position: relative;">
                 <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
                     <div class="d-flex align-items-center flex-grow-1 overflow-hidden">
@@ -34,9 +35,13 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
                         <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="mobileSidebarToggle" aria-label="Toggle Sidebar">
                             <i class="fa-solid fa-bars fs-6"></i>
                         </button>
-                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;">Create Task</h4>
+                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Stages Report</h4>
                     </div>
-                    <div class="ms-2 d-flex align-items-center flex-shrink-0">
+                    <div class="ms-2 d-flex align-items-center flex-shrink-0 gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap language-switcher me-2">
+                            <button id="langMarBtn" class="btn btn-sm btn-primary">मराठी</button>
+                            <button id="langEngBtn" class="btn btn-sm btn-outline-primary">English</button>
+                        </div>
                         <div class="position-relative me-3">
                             <a href="ceo_alerts.php" class="btn btn-link text-dark p-1 text-decoration-none" id="notifBellButton" title="View Alerts & Notifications">
                                 <i class="fa-regular fa-bell fs-5"></i>
@@ -54,108 +59,54 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
                 <div id="ceo-task-view" class="view-panel">
                     <div class="row">
                         <div class="col-lg-12">
-                            <div class="d-flex justify-content-between align-items-center mb-4">
-                                <h4 class="fw-bold mb-0 text-dark">Create Work / Project</h4>
-                            </div>
+                            <div class="card p-4">
+                                <h4 class="fw-bold mb-1"><i class="fa-solid fa-file-signature me-2 text-primary"></i> <span data-i18n="panelTitle">Create Task for HM</span></h4>
+                                <p class="text-muted mb-4" data-i18n="panelDesc">Create or update the active task for a school in Kolhapur District, Maharashtra. This resets work progress to 0% and marks the task as pending HM action.</p>
                                 
-                            <form id="ceoAssignTaskForm" action="ceo_create_work_db.php" onsubmit="handleAssignTaskSubmit(event)">
-                                <div class="row">
-                                    <!-- Left Column: Work Details -->
-                                    <div class="col-lg-6 mb-4">
-                                        <div class="card p-4 h-100 shadow-sm border-0">
-                                            <h5 class="fw-bold mb-4" style="color: #2d064d;">Work Details</h5>
-                                            
-                                            <div class="row mb-3">
-                                                <div class="col-md-6">
-                                                    <label for="ceoTaskWorkName" class="form-label fw-semibold small">Work Name <span class="text-danger">*</span></label>
-                                                    <input type="text" id="ceoTaskWorkName" name="work_name" class="form-control form-control-sm" placeholder="Enter work name" required>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <label for="ceoTaskWorkType" class="form-label fw-semibold small">Work Type <span class="text-danger">*</span></label>
-                                                    <select id="ceoTaskWorkType" name="work_type" class="form-select form-select-sm" required>
-                                                        <option value="" disabled selected>Select Work Type</option>
-                                                        <option value="Civilian">Civilian</option>
-                                                        <option value="Non Civilian">Non Civilian</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-
-                                            <div class="row mb-3">
-                                                <div class="col-md-6">
-                                                    <label for="ceoTaskSchoolSelect" class="form-label fw-semibold small">School Name <span class="text-danger">*</span></label>
-                                                    <select id="ceoTaskSchoolSelect" name="school_name" class="form-select form-select-sm" required></select>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <label for="ceoTaskBudget" class="form-label fw-semibold small">Sanction Amount (₹) <span class="text-danger">*</span></label>
-                                                    <input type="text" inputmode="numeric" pattern="[0-9]+" id="ceoTaskBudget" class="form-control form-control-sm" placeholder="Enter amount" onkeypress="return event.charCode >= 48 && event.charCode <= 57" required>
-                                                </div>
-                                            </div>
-
-                                            <div class="mb-3">
-                                                <label for="ceoTaskDescription" class="form-label fw-semibold small">Description</label>
-                                                <textarea id="ceoTaskDescription" class="form-control form-control-sm" rows="5" placeholder="Enter work description"></textarea>
-                                            </div>
+                                <form id="ceoAssignTaskForm" action="ceo_create_work_db.php" onsubmit="handleAssignTaskSubmit(event)">
+                                    <div class="mb-3">
+                                        <label for="ceoTaskSchoolSelect" class="form-label fw-semibold" data-i18n="lblSchool">Select School</label>
+                                        <select id="ceoTaskSchoolSelect" name="school_name" class="form-select" required></select>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="ceoTaskWorkType" class="form-label fw-semibold" data-i18n="lblWorkType">Work Type</label>
+                                            <select id="ceoTaskWorkType" name="work_type" class="form-select" required>
+                                                <option value="Construction" data-i18n="optConstruction">Construction</option>
+                                                <option value="Non-Construction" data-i18n="optNonConstruction">Non-Construction</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="ceoTaskBudget" class="form-label fw-semibold" data-i18n="lblBudget">Budget (Lakhs)</label>
+                                            <input type="number" min="0" step="0.1" id="ceoTaskBudget" class="form-control" placeholder="e.g. 4.0">
                                         </div>
                                     </div>
-                                    
-                                    <!-- Right Column: Work Stages & Weightage -->
-                                    <div class="col-lg-6 mb-4">
-                                        <div class="card p-4 h-100 d-flex flex-column shadow-sm border-0">
-                                            <h5 class="fw-bold mb-1" style="color: #2d064d;">Work Stages & Weightage</h5>
-                                            <p class="text-muted small mb-4">Total weightage must be equal to 100%</p>
-                                            
-                                            <div class="table-responsive flex-grow-1" style="max-height: 250px; overflow-y: auto;">
-                                                <table class="table table-bordered align-middle text-center" id="stagesTable">
-                                                    <thead class="table-light sticky-top">
-                                                        <tr>
-                                                            <th style="width: 50%; font-size: 0.85rem;">Stage</th>
-                                                            <th style="width: 30%; font-size: 0.85rem;">Weightage (%)</th>
-                                                            <th style="width: 20%; font-size: 0.85rem;">Action</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody id="stagesTbody">
-                                                        <tr class="stage-row">
-                                                            <td>
-                                                                <div class="d-flex align-items-center">
-                                                                    <span class="stage-index me-2 text-muted fw-bold">1.</span>
-                                                                    <input type="text" class="form-control form-control-sm stage-name" name="stage_name[]" placeholder="e.g. Planning & Approval" required>
-                                                                </div>
-                                                            </td>
-                                                            <td><input type="number" class="form-control form-control-sm stage-weight text-center mx-auto" style="width: 80px;" name="stage_weight[]" min="1" max="100" value="" placeholder="0" required oninput="calculateTotalWeight()"></td>
-                                                            <td>
-                                                                <div class="d-flex justify-content-center gap-1">
-                                                                    <button type="button" class="btn btn-success btn-sm p-1 text-white" style="height: 31px; width: 31px; display: flex; align-items: center; justify-content: center; box-shadow: none;" onclick="addStageRow()" title="Add"><i class="fa fa-plus"></i></button>
-                                                                    <button type="button" class="btn btn-danger btn-sm p-1 text-white btn-delete-stage" style="height: 31px; width: 31px; display: flex; align-items: center; justify-content: center; box-shadow: none;" onclick="deleteStageRow(this)" disabled title="Delete"><i class="fa fa-trash"></i></button>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                    <tfoot>
-                                                        <tr class="fw-bold bg-light">
-                                                            <td class="text-start ps-3">Total</td>
-                                                            <td id="totalWeightCell" class="text-danger fw-bold">0%</td>
-                                                            <td></td>
-                                                        </tr>
-                                                    </tfoot>
-                                                </table>
-                                            </div>
-                                            
-                                            <div class="alert alert-primary d-flex align-items-start p-3 mt-3 mb-4" role="alert" style="background-color: #eef2ff; border-color: #eef2ff; color: #2d064d;">
-                                                <i class="fa-solid fa-circle-info fs-5 me-3 mt-1 text-primary"></i>
-                                                <div>
-                                                    <strong class="d-block mb-1">Note</strong>
-                                                    <span class="small text-muted">Stage percentage can be edited. Total must always be 100%.</span>
-                                                </div>
-                                            </div>
-
-                                            <div class="d-flex gap-3 mt-auto justify-content-end">
-                                                <button type="reset" class="btn btn-light border px-4 fw-semibold" onclick="setTimeout(resetStages, 10)">Reset</button>
-                                                <button type="submit" class="btn btn-primary px-4 fw-semibold" style="background-color: #1a42b8; border-color: #1a42b8;">Save & Next</button>
-                                            </div>
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="ceoTaskFundingSource" class="form-label fw-semibold" data-i18n="lblFundingSource">Funding Source</label>
+                                            <select id="ceoTaskFundingSource" name="funding_source" class="form-select" required>
+                                                <option value="" disabled selected data-i18n="optSelectFunding">Select Funding Source</option>
+                                                <option value="Annual Plan" data-i18n="optAnnual">Annual Plan</option>
+                                                <option value="Minor Mineral Fund" data-i18n="optMinor">Minor Mineral Fund</option>
+                                                <option value="ZP Own Fund" data-i18n="optZP">ZP Own Fund</option>
+                                                <option value="CSR Fund" data-i18n="optCSR">CSR Fund</option>
+                                            </select>
                                         </div>
                                     </div>
-                                </div>
-                            </form>
+                                    <div class="mb-3">
+                                        <label for="ceoTaskDescription" class="form-label fw-semibold" data-i18n="lblDescription">Task Description</label>
+                                        <textarea id="ceoTaskDescription" class="form-control" rows="4" placeholder="Describe the task details, expected outcomes, and priority..." required></textarea>
+                                    </div>
+                                    <div class="d-flex gap-3 mt-4">
+                                        <button type="reset" class="btn btn-ceo-gold flex-fill py-2 fw-semibold">
+                                            <i class="fa-solid fa-rotate-right me-2"></i><span data-i18n="btnReset">Reset</span>
+                                        </button>
+                                        <button type="submit" class="btn btn-ceo-purple flex-fill py-2 fw-semibold">
+                                            <i class="fa-solid fa-paper-plane me-2"></i><span data-i18n="btnAssign">Assign Task</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -171,105 +122,48 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
     <script src="js/db.js"></script>
     <script src="js/ceo.js?v=11"></script>
     <script>
-        // Stage Row Logic
-        function addStageRow() {
-            const tbody = document.getElementById('stagesTbody');
-            const rowCount = tbody.querySelectorAll('tr').length;
+        const langStrings = {
+            navTitle: { mar: 'टप्प्यांचा अहवाल', eng: 'Stages Report' },
+            panelTitle: { mar: 'HM साठी कार्य तयार करा', eng: 'Create Task for HM' },
+            panelDesc: { mar: 'कोल्हापूर जिल्ह्यातील शाळेसाठी सक्रिय कार्य तयार करा किंवा अपडेट करा. हे कामाची प्रगती ०% वर आणेल आणि कार्य प्रलंबित म्हणून घोषित करेल.', eng: 'Create or update the active task for a school in Kolhapur District, Maharashtra. This resets work progress to 0% and marks the task as pending HM action.' },
+            lblSchool: { mar: 'शाळा निवडा', eng: 'Select School' },
+            lblWorkType: { mar: 'कामाचा प्रकार', eng: 'Work Type' },
+            optConstruction: { mar: 'बांधकाम (Construction)', eng: 'Construction' },
+            optNonConstruction: { mar: 'बिगर बांधकाम (Non-Construction)', eng: 'Non-Construction' },
+            lblBudget: { mar: 'बजेट (लाखात)', eng: 'Budget (Lakhs)' },
+            lblFundingSource: { mar: 'निधीचा स्रोत', eng: 'Funding Source' },
+            optSelectFunding: { mar: 'निधी स्रोत निवडा', eng: 'Select Funding Source' },
+            optAnnual: { mar: 'वार्षिक योजना (Annual Plan)', eng: 'Annual Plan' },
+            optMinor: { mar: 'गौण खनिज निधी (Minor Mineral Fund)', eng: 'Minor Mineral Fund' },
+            optZP: { mar: 'जि. प. स्विनिधी (ZP Own Fund)', eng: 'ZP Own Fund' },
+            optCSR: { mar: 'सी.एस.आर. निधी (CSR Fund)', eng: 'CSR Fund' },
+            lblDescription: { mar: 'कामाचे वर्णन / तपशील', eng: 'Task Description' },
+            btnReset: { mar: 'पुन्हा सेट करा', eng: 'Reset' },
+            btnAssign: { mar: 'कार्य सोपवा', eng: 'Assign Task' },
             
-            const tr = document.createElement('tr');
-            tr.className = 'stage-row';
-            tr.innerHTML = `
-                <td>
-                    <div class="d-flex align-items-center">
-                        <span class="stage-index me-2 text-muted fw-bold">${rowCount + 1}.</span>
-                        <input type="text" class="form-control form-control-sm stage-name" name="stage_name[]" placeholder="e.g. Next Stage" required>
-                    </div>
-                </td>
-                <td><input type="number" class="form-control form-control-sm stage-weight text-center mx-auto" style="width: 80px;" name="stage_weight[]" min="1" max="100" value="0" required oninput="calculateTotalWeight()"></td>
-                <td>
-                    <div class="d-flex justify-content-center gap-1">
-                        <button type="button" class="btn btn-success btn-sm p-1 text-white" style="height: 31px; width: 31px; display: flex; align-items: center; justify-content: center; box-shadow: none;" onclick="addStageRow()" title="Add"><i class="fa fa-plus"></i></button>
-                        <button type="button" class="btn btn-danger btn-sm p-1 text-white btn-delete-stage" style="height: 31px; width: 31px; display: flex; align-items: center; justify-content: center; box-shadow: none;" onclick="deleteStageRow(this)" title="Delete"><i class="fa fa-trash"></i></button>
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-            updateStageIndices();
-            calculateTotalWeight();
-        }
+            sideDashboard: { mar: 'CEO डॅशबोर्ड', eng: 'CEO Dashboard' },
+            sideCreateStages: { mar: 'टप्पे तयार करा', eng: 'Create Stages' },
+            sideStagesReport: { mar: 'टप्प्यांचा अहवाल', eng: 'Stages Report' },
+            sideWorkReport: { mar: 'कामाचा अहवाल', eng: 'Work Report' },
+            sideFundingReport: { mar: 'निधी अहवाल', eng: 'Funding Report' },
+            sideCreateUser: { mar: 'युझर तयार करा', eng: 'Create User' },
+            sideFundUtil: { mar: 'निधी वापर तपशील', eng: 'Fund Utilization Details' }
+        };
 
-        function deleteStageRow(btn) {
-            const row = btn.closest('tr');
-            row.remove();
-            updateStageIndices();
-            calculateTotalWeight();
-        }
-
-        function updateStageIndices() {
-            const rows = document.querySelectorAll('#stagesTbody .stage-row');
-            rows.forEach((row, index) => {
-                row.querySelector('.stage-index').textContent = (index + 1) + '.';
-                // Disable delete button if only one row left
-                const deleteBtn = row.querySelector('.btn-delete-stage');
-                if (rows.length === 1) {
-                    deleteBtn.disabled = true;
-                } else {
-                    deleteBtn.disabled = false;
+        function setLanguage(lang) {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (langStrings[key] && langStrings[key][lang]) {
+                    el.textContent = langStrings[key][lang];
                 }
             });
+
+            document.getElementById('langMarBtn').classList.toggle('btn-primary', lang === 'mar');
+            document.getElementById('langMarBtn').classList.toggle('btn-outline-primary', lang !== 'mar');
+            document.getElementById('langEngBtn').classList.toggle('btn-primary', lang === 'eng');
+            document.getElementById('langEngBtn').classList.toggle('btn-outline-primary', lang !== 'eng');
         }
 
-        function calculateTotalWeight() {
-            const weights = document.querySelectorAll('.stage-weight');
-            let total = 0;
-            weights.forEach(w => {
-                total += parseInt(w.value) || 0;
-            });
-            
-            const totalCell = document.getElementById('totalWeightCell');
-            totalCell.textContent = total + '%';
-            
-            if (total === 100) {
-                totalCell.className = 'text-success fw-bold';
-            } else {
-                totalCell.className = 'text-danger fw-bold';
-            }
-            return total;
-        }
-
-        function resetStages() {
-            const tbody = document.getElementById('stagesTbody');
-            tbody.innerHTML = `
-                <tr class="stage-row">
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <span class="stage-index me-2 text-muted fw-bold">1.</span>
-                            <input type="text" class="form-control form-control-sm stage-name" name="stage_name[]" placeholder="e.g. Planning & Approval" required>
-                        </div>
-                    </td>
-                    <td><input type="number" class="form-control form-control-sm stage-weight text-center mx-auto" style="width: 80px;" name="stage_weight[]" min="1" max="100" value="" placeholder="0" required oninput="calculateTotalWeight()"></td>
-                    <td>
-                        <div class="d-flex justify-content-center gap-1">
-                            <button type="button" class="btn btn-success btn-sm p-1 text-white" style="height: 31px; width: 31px; display: flex; align-items: center; justify-content: center; box-shadow: none;" onclick="addStageRow()" title="Add"><i class="fa fa-plus"></i></button>
-                            <button type="button" class="btn btn-danger btn-sm p-1 text-white btn-delete-stage" style="height: 31px; width: 31px; display: flex; align-items: center; justify-content: center; box-shadow: none;" onclick="deleteStageRow(this)" disabled title="Delete"><i class="fa fa-trash"></i></button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-            calculateTotalWeight();
-        }
-
-        // Intercept form submit to validate weightage
-        document.getElementById('ceoAssignTaskForm').addEventListener('submit', function(e) {
-            const total = calculateTotalWeight();
-            if (total !== 100) {
-                e.preventDefault();
-                e.stopPropagation();
-                alert('Total stage weightage must be exactly 100%. Currently it is ' + total + '%.');
-            }
-        });
-
-        // Mobile sidebar toggle logic
         document.addEventListener('DOMContentLoaded', function() {
             const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
             const sidebar = document.getElementById('sidebar');
@@ -280,7 +174,6 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
                     sidebar.classList.toggle('active');
                 });
                 
-                // Close sidebar when clicking outside on mobile
                 document.addEventListener('click', function(e) {
                     if (window.innerWidth <= 991 && sidebar.classList.contains('active')) {
                         if (!sidebar.contains(e.target) && e.target !== mobileSidebarToggle) {
@@ -289,8 +182,19 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
                     }
                 });
             }
+
+            document.getElementById('langMarBtn').addEventListener('click', () => {
+                localStorage.setItem('ceoLang', 'mar');
+                setLanguage('mar');
+            });
+            document.getElementById('langEngBtn').addEventListener('click', () => {
+                localStorage.setItem('ceoLang', 'eng');
+                setLanguage('eng');
+            });
+
+            const savedLang = localStorage.getItem('ceoLang') || 'mar';
+            setLanguage(savedLang);
         });
     </script>
 </body>
 </html>
-
