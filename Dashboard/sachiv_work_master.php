@@ -125,7 +125,11 @@ $count_total = count($works);
     .table-container {
         border: 1px solid #e2e8f0;
         border-radius: 8px;
+<<<<<<< HEAD
         overflow: hidden;
+=======
+        overflow-x: auto;
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
     }
     .table {
         margin-bottom: 0;
@@ -148,6 +152,48 @@ $count_total = count($works);
         border: 1px solid #e2e8f0;
         padding: 12px 10px;
     }
+<<<<<<< HEAD
+=======
+
+    /* Custom Lightbox Styles */
+    .lightbox-popup {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    .lightbox-close-btn {
+        position: fixed !important;
+        top: 20px !important;
+        right: 20px !important;
+        color: #ffffff !important;
+        font-size: 40px !important;
+        background: rgba(0, 0, 0, 0.5) !important;
+        width: 50px !important;
+        height: 50px !important;
+        border-radius: 50% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        z-index: 10000 !important;
+    }
+    .lightbox-close-btn:hover {
+        background: rgba(255, 0, 0, 0.8) !important;
+        color: #ffffff !important;
+    }
+    
+    /* Ensure popups stay above the sidebar */
+    .swal2-container {
+        z-index: 1200 !important;
+    }
+    
+    /* Fit lightbox image nicely inside viewport */
+    .custom-lightbox-img {
+        max-height: 85vh !important;
+        object-fit: contain !important;
+        width: auto !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+    }
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
     
     /* Buttons & Badges */
     .btn-view {
@@ -215,6 +261,7 @@ $count_total = count($works);
         <div class="content-area">
             
             <div class="main-card">
+<<<<<<< HEAD
                 <div class="d-flex align-items-center justify-content-center position-relative mb-3">
                     <button class="btn btn-light d-lg-none shadow-sm border-0 d-flex justify-content-center align-items-center position-absolute start-0" style="width: 44px; height: 44px; background: linear-gradient(135deg, #6420a5 0%, #efbc4d 100%); color: white; border-radius: 12px;" type="button" id="menuToggle" aria-label="Toggle Sidebar">
                         <i class="fa-solid fa-bars fs-5"></i>
@@ -235,6 +282,30 @@ $count_total = count($works);
                             <?php foreach($talukas as $t) { echo '<option value="'.htmlspecialchars($t).'">'.htmlspecialchars($t).'</option>'; } ?>
                         </select>
                         <select class="form-select" id="filterSchool" style="flex: 1;" onchange="handleFilterChange()">
+=======
+                <div class="d-flex align-items-center justify-content-start justify-content-lg-center mb-3">
+                    <button class="btn btn-light d-lg-none shadow-sm border-0 d-flex justify-content-center align-items-center me-3 flex-shrink-0" style="width: 44px; height: 44px; background: linear-gradient(135deg, #6420a5 0%, #efbc4d 100%); color: white; border-radius: 12px;" type="button" id="menuToggle" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars fs-5"></i>
+                    </button>
+                    <div class="text-start text-lg-center">
+                        <h3 class="page-title m-0">Work Master</h3>
+                        <div class="title-underline mx-0 mx-lg-auto mt-2 mb-0" style="margin-bottom: 0;"></div>
+                    </div>
+                </div>
+
+                <!-- Controls Top Row -->
+                <div class="d-flex flex-wrap justify-content-between mb-4 gap-3">
+                    <div class="d-flex flex-wrap gap-3 flex-grow-1" style="max-width: 800px;">
+                        <div class="input-group" style="flex: 1 1 200px;">
+                            <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                            <input type="text" class="form-control border-start-0 search-input ps-0" id="filterWorkName" placeholder="Search Work..." onkeyup="handleFilterChange()">
+                        </div>
+                        <select class="form-select" id="filterTaluka" style="flex: 1 1 150px;">
+                            <option value="">Select Taluka</option>
+                            <?php foreach($talukas as $t) { echo '<option value="'.htmlspecialchars($t).'">'.htmlspecialchars($t).'</option>'; } ?>
+                        </select>
+                        <select class="form-select" id="filterSchool" style="flex: 1 1 150px;" onchange="handleFilterChange()">
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
                             <option value="">Select School</option>
                         </select>
                     </div>
@@ -261,6 +332,14 @@ $count_total = count($works);
                     </div>
                 </div>
 
+<<<<<<< HEAD
+=======
+                <!-- Swipe hint for mobile -->
+                <div class="d-md-none text-end text-muted small mb-2">
+                    <i class="fa-solid fa-arrows-left-right me-1"></i> Swipe table to view more
+                </div>
+                
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
                 <!-- TABLE -->
                 <div class="table-container shadow-sm mb-3">
                     <table class="table table-bordered w-100" id="workTable">
@@ -304,11 +383,19 @@ $count_total = count($works);
                                     }
                                     
                                     echo "<tr class='data-row' data-taluka='".htmlspecialchars($taluka, ENT_QUOTES)."' data-school='".htmlspecialchars($school, ENT_QUOTES)."'>";
+<<<<<<< HEAD
                                     echo "<td>{$sr_no}</td>";
                                     echo "<td>{$taluka}</td>";
                                     echo "<td>{$school}</td>";
                                     echo "<td>{$work_type}</td>";
                                     echo "<td class='work-name-cell'>{$work_name}</td>";
+=======
+                                    echo "<td data-label='Sr. No.'>{$sr_no}</td>";
+                                    echo "<td data-label='Taluka'>{$taluka}</td>";
+                                    echo "<td data-label='School Name'>{$school}</td>";
+                                    echo "<td data-label='Work Type'>{$work_type}</td>";
+                                    echo "<td data-label='Work Name' class='work-name-cell'>{$work_name}</td>";
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
                                     
                                     $safe_name = htmlspecialchars($work_name, ENT_QUOTES);
                                     $safe_taluka = htmlspecialchars($taluka, ENT_QUOTES);
@@ -316,6 +403,7 @@ $count_total = count($works);
                                     $safe_type = htmlspecialchars($work_type, ENT_QUOTES);
                                     $safe_duration = htmlspecialchars($duration_days . " Days", ENT_QUOTES);
                                     
+<<<<<<< HEAD
                                     echo "<td><button class='btn-view shadow-sm' onclick=\"viewDetails('{$sr_no}', '{$safe_taluka}', '{$safe_school}', '{$safe_type}', '{$safe_name}', '{$status}', '{$safe_duration}')\"><i class='fa-solid fa-eye me-1'></i> View</button></td>";
                                     echo "<td><span class='badge-status {$status_class}'>{$status}</span></td>";
                                     echo "<td>{$duration_html}</td>";
@@ -324,6 +412,17 @@ $count_total = count($works);
                                     echo "<div class='d-flex justify-content-center gap-2'>";
                                     echo "<button class='btn-reminder shadow-sm' onclick=\"confirmAction('Reminder', '{$safe_name}', '{$safe_taluka}')\"><i class='fa-solid fa-bell me-1'></i> Reminder</button>";
                                     echo "<button class='btn-blocker shadow-sm' onclick=\"confirmAction('Blocker', '{$safe_name}', '{$safe_taluka}')\"><i class='fa-solid fa-ban me-1'></i> Blocker</button>";
+=======
+                                    echo "<td data-label='View'><button class='btn-view shadow-sm' onclick=\"viewDetails('{$sr_no}', '{$safe_taluka}', '{$safe_school}', '{$safe_type}', '{$safe_name}', '{$status}', '{$safe_duration}')\"><i class='fa-solid fa-eye me-1'></i> View</button></td>";
+                                    echo "<td data-label='Status'><span class='badge-status {$status_class}'>{$status}</span></td>";
+                                    echo "<td data-label='Duration (Days)'>{$duration_html}</td>";
+                                    
+                                    echo "<td data-label='Reminder / Blocker'>";
+                                    echo "<div class='d-flex justify-content-start justify-content-md-center gap-2'>";
+                                    $work_id = isset($work['id']) ? $work['id'] : 0;
+                                    echo "<button class='btn-reminder shadow-sm' onclick=\"confirmAction('Reminder', '{$safe_name}', '{$safe_taluka}', '{$safe_school}', {$duration_days}, {$work_id})\"><i class='fa-solid fa-bell me-1'></i> Reminder</button>";
+                                    echo "<button class='btn-blocker shadow-sm' onclick=\"confirmAction('Blocker', '{$safe_name}', '{$safe_taluka}', '{$safe_school}', {$duration_days}, {$work_id})\"><i class='fa-solid fa-ban me-1'></i> Blocker</button>";
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
                                     echo "</div>";
                                     echo "</td>";
                                     echo "</tr>";
@@ -482,6 +581,7 @@ $count_total = count($works);
         }
     }
 
+<<<<<<< HEAD
     window.confirmAction = function(actionType, workName, taluka) {
         let defaultMsg = '';
         if (actionType === 'Reminder') {
@@ -497,33 +597,112 @@ $count_total = count($works);
             inputAttributes: {
                 'aria-label': 'Type your message here'
             },
+=======
+    window.confirmAction = function(actionType, workName, taluka, schoolName, durationDays, workId) {
+        let defaultMsg = '';
+        if (actionType === 'Reminder') {
+            defaultMsg = `Reminder\n01-07-2026, 10:30 AM\nWork Completion\n${workName}\nPriority: This work has not been updated in 15 days. Please update.`;
+        }
+
+        Swal.fire({
+            title: `Send ${actionType} to HM?`,
+            html: `You are about to send a <b>${actionType.toLowerCase()}</b> regarding <b>${workName}</b> in <b>${taluka}</b>.`,
+            icon: 'question',
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
             showCancelButton: true,
             confirmButtonText: '<i class="fa-solid fa-paper-plane me-1"></i> Send Message',
             confirmButtonColor: '#10b981',
             cancelButtonColor: '#ef4444'
         }).then((result) => {
             if (result.isConfirmed) {
+<<<<<<< HEAD
                 Swal.fire({
                     title: 'Message Sent!',
                     text: `Your ${actionType.toLowerCase()} has been delivered to the HM.`,
                     icon: 'success',
                     confirmButtonColor: '#10b981'
+=======
+                // Send data to backend
+                fetch('api/send_reminder_blocker.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: actionType,
+                        work_name: workName,
+                        taluka_name: taluka,
+                        school_name: schoolName,
+                        duration_days: durationDays,
+                        work_id: workId,
+                        message: defaultMsg
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) {
+                        Swal.fire({
+                            title: 'Message Sent!',
+                            text: `Your ${actionType.toLowerCase()} has been delivered to the HM and saved to the database.`,
+                            icon: 'success',
+                            confirmButtonColor: '#10b981'
+                        });
+                    } else {
+                        Swal.fire('Error', data.message || 'Failed to save to database', 'error');
+                    }
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    Swal.fire('Error', 'Network error occurred while saving', 'error');
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
                 });
             }
         });
     };
     
+<<<<<<< HEAD
     window.viewDetails = function(sr, taluka, school, type, name, status, duration) {
         const statusColor = status === 'Completed' ? 'success' : (status === 'Pending' ? 'warning' : 'primary');
+=======
+    window.viewFullImage = function(url) {
+        Swal.fire({
+            imageUrl: url,
+            imageAlt: 'Work Photo',
+            showCloseButton: true,
+            showConfirmButton: false,
+            customClass: {
+                image: 'img-fluid rounded shadow-lg custom-lightbox-img',
+                popup: 'lightbox-popup',
+                closeButton: 'lightbox-close-btn'
+            },
+            width: '90%',
+            padding: 0,
+            background: 'transparent',
+            backdrop: 'rgba(0,0,0,0.85)'
+        });
+    };
+
+    window.viewDetails = function(sr, taluka, school, type, name, status, duration) {
+        const statusColor = status === 'Completed' ? 'success' : (status === 'Pending' ? 'warning' : 'primary');
+        const img_url = 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=100';
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
         Swal.fire({
             title: 'Work Details',
             html: `
                 <div class="text-start mt-3" style="font-size: 14px;">
+<<<<<<< HEAD
                     <div class="text-center mb-3">
                         <img src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" style="max-height: 200px; width: 100%; object-fit: cover;" class="rounded shadow-sm" alt="Live Photo Preview">
                         <div class="text-muted mt-1 small"><i class="fa-solid fa-camera"></i> Live Photo Preview</div>
                     </div>
                     <table class="table table-bordered">
+=======
+                    <div class="mb-3 text-start">
+                        <button class="btn btn-outline-primary border-0 shadow-sm" style="padding: 8px 16px; font-weight: 500; background-color: #f8fafc;" onclick="viewFullImage('${img_url}')">
+                            <i class="fa-solid fa-camera text-primary me-2"></i>
+                            View Live Picture
+                        </button>
+                    </div>
+                    <table class="table table-bordered mb-0">
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
                         <tbody>
                             <tr><th class="bg-light" style="width: 40%;">Sr. No.</th><td>${sr}</td></tr>
                             <tr><th class="bg-light">Taluka</th><td>${taluka}</td></tr>
