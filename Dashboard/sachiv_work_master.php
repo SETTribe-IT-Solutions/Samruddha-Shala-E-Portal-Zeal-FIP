@@ -263,19 +263,6 @@ $count_total = count($works);
                         <div class="title-underline mx-0 mx-lg-auto mt-2 mb-0" style="margin-bottom: 0;"></div>
                     </div>
                 </div>
-
-                <!-- Controls Top Row -->
-                <div class="d-flex flex-wrap justify-content-between mb-4 gap-3">
-                    <div class="d-flex flex-wrap gap-3 flex-grow-1" style="max-width: 800px;">
-                        <div class="input-group" style="flex: 1 1 200px;">
-                            <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            <input type="text" class="form-control border-start-0 search-input ps-0" id="filterWorkName" placeholder="Search Work..." onkeyup="handleFilterChange()">
-                        </div>
-                        <select class="form-select" id="filterTaluka" style="flex: 1 1 150px;">
-                            <option value="">Select Taluka</option>
-                            <?php foreach($talukas as $t) { echo '<option value="'.htmlspecialchars($t).'">'.htmlspecialchars($t).'</option>'; } ?>
-                        </select>
-                        <select class="form-select" id="filterSchool" style="flex: 1 1 150px;" onchange="handleFilterChange()">
                             <option value="">Select School</option>
                         </select>
                     </div>
