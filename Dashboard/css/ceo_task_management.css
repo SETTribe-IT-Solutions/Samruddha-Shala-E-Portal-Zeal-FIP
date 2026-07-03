@@ -148,17 +148,24 @@ body.ceo-dashboard-page .row {
     --bs-gutter-y: 1.15rem;
 }
 
-/* Card Styling with Teal Top Border */
+/* Card Styling with Gold Top Border */
 .main-report-card {
-    border-top: 4px solid #14b8a6 !important;
-    border-radius: 12px !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05) !important;
+    border-top: 4px solid #efbc4d !important;
+    border-radius: 24px !important;
+    box-shadow: 0 14px 32px rgba(54, 78, 105, 0.08) !important;
     background: #ffffff !important;
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out, border-color 0.3s ease-in-out !important;
+}
+
+.main-report-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(255, 193, 7, 0.3), 0 5px 15px rgba(255, 193, 7, 0.2) !important;
+    border-color: rgba(255, 193, 7, 0.4) !important;
 }
 
 /* Action Buttons custom styling */
 .btn-action {
-    border-radius: 6px !important;
+    border-radius: 12px !important;
     font-family: 'Outfit', sans-serif;
     font-weight: 600;
     font-size: 0.9rem;
@@ -174,7 +181,7 @@ body.ceo-dashboard-page .row {
 }
 
 .btn-action-create {
-    background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%) !important;
+    background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%) !important;
 }
 
 .btn-action-excel {
@@ -216,8 +223,8 @@ body.ceo-dashboard-page .row {
 
 /* Table Header and styling */
 #tasksTable thead th {
-    background-color: #213c4c !important;
-    color: #ffffff !important;
+    background-color: #f7f3ff !important;
+    color: #4c2a7a !important;
     font-weight: 600;
     font-family: 'Outfit', sans-serif;
     font-size: 0.95rem;
@@ -227,7 +234,7 @@ body.ceo-dashboard-page .row {
 }
 
 #tasksTable thead th.sortable:hover {
-    background-color: #2b495b !important;
+    background-color: rgba(127, 42, 179, 0.12) !important;
 }
 
 #tasksTable thead th i.sort-icon {
@@ -242,7 +249,7 @@ body.ceo-dashboard-page .row {
 }
 
 #tasksTable tbody tr:hover {
-    background-color: #f8fafc;
+    background-color: rgba(127, 42, 179, 0.04) !important;
 }
 
 #tasksTable tbody td {
@@ -254,15 +261,15 @@ body.ceo-dashboard-page .row {
 
 /* "पहा" Stages Button */
 .btn-view-stages {
-    background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%) !important;
+    background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%) !important;
     border: none !important;
-    border-radius: 6px !important;
+    border-radius: 12px !important;
     color: #ffffff !important;
     font-weight: 600;
     font-family: 'Outfit', sans-serif;
     font-size: 0.85rem;
     padding: 6px 14px !important;
-    box-shadow: 0 4px 10px rgba(29, 78, 216, 0.15) !important;
+    box-shadow: 0 4px 10px rgba(127, 42, 179, 0.15) !important;
     transition: all 0.2s ease !important;
 }
 
