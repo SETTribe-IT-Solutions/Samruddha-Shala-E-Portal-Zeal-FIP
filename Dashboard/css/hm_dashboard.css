@@ -189,6 +189,10 @@ body.hm-dashboard-page .navbar {
     box-shadow: 0 10px 30px rgba(50, 70, 90, 0.03);
 }
 
+/* Theme Color Classes */
+.theme-text { color: #6420a5 !important; }
+.theme-icon-bg { background: #f3e8ff !important; color: #6420a5 !important; }
+
 /* Premium Dashboard Cards */
 body.hm-dashboard-page .card {
     border: 1px solid var(--hm-border-color) !important;
@@ -225,6 +229,19 @@ body.hm-dashboard-page .card:hover {
     box-shadow: 4px 6px 12px rgba(0,0,0,0.04), inset 2px 2px 6px rgba(255,255,255,0.8);
     background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0));
     transition: all 0.3s ease;
+}
+.view-all-link:hover {
+    color: #4a157e !important;
+}
+
+.update-meta .view-link {
+    font-size: 12px;
+    color: #6420a5 !important;
+    text-decoration: none;
+    font-weight: 600;
+}
+.update-meta .view-link:hover {
+    color: #4a157e !important;
 }
 
 .hm-kpi-card:hover .hm-kpi-icon {

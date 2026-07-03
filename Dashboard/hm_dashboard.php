@@ -10,6 +10,94 @@ if($_SESSION['role'] != 'HM'){
     header("Location: ../login.php");
     exit();
 }
+
+include '../include/dbConfig.php';
+
+$hm_id = $_SESSION['user_id'];
+
+// 1. Fetch Aggregated Fund Data for KPIs and Bar Chart
+$query = "SELECT 
+            work_name, 
+            MAX(sanctioned_amount) as approved_amount, 
+            SUM(amount_spent) as total_spent 
+          FROM hm_fund_details 
+          WHERE hm_id = ? 
+          GROUP BY work_name";
+
+$stmt = $conn->prepare($query);
+$total_works = 0;
+$completed_works = 0;
+$in_progress_works = 0;
+$pending_works = 0;
+
+$total_sanctioned = 0;
+$total_spent = 0;
+
+if($stmt) {
+    $stmt->bind_param("i", $hm_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $total_works++;
+        $approved = (float)$row['approved_amount'];
+        $spent = (float)$row['total_spent'];
+        
+        $total_sanctioned += $approved;
+        $total_spent += $spent;
+
+        if($spent >= $approved && $approved > 0) {
+            $completed_works++;
+        } elseif ($spent > 0) {
+            $in_progress_works++;
+        } else {
+            $pending_works++;
+        }
+    }
+    $stmt->close();
+}
+
+$total_remaining = $total_sanctioned - $total_spent;
+if($total_remaining < 0) $total_remaining = 0;
+
+// Calculate Donut Chart percentages
+$total_active = $completed_works + $pending_works + $in_progress_works;
+$percent_completed = $total_active > 0 ? round(($completed_works / $total_active) * 100) : 0;
+$percent_pending = $total_active > 0 ? round((($pending_works + $in_progress_works) / $total_active) * 100) : 0;
+
+// 2. Fetch Recent Updates
+$recent_updates = [];
+$update_query = "SELECT work_name, expense_date, amount_spent, work_type 
+                 FROM hm_fund_details 
+                 WHERE hm_id = ? AND amount_spent > 0
+                 ORDER BY expense_date DESC, id DESC 
+                 LIMIT 5";
+$stmt2 = $conn->prepare($update_query);
+if($stmt2) {
+    $stmt2->bind_param("i", $hm_id);
+    $stmt2->execute();
+    $res2 = $stmt2->get_result();
+    while($r = $res2->fetch_assoc()) {
+        $recent_updates[] = $r;
+    }
+    $stmt2->close();
+}
+
+// 3. Fetch Recent Notifications (Reminders/Blockers)
+$top_notifications = [];
+$notif_query = "SELECT type, created_date, work_name 
+                FROM reminder_blocker 
+                ORDER BY created_date DESC 
+                LIMIT 5";
+$stmt3 = $conn->prepare($notif_query);
+if($stmt3) {
+    $stmt3->execute();
+    $res3 = $stmt3->get_result();
+    while($r = $res3->fetch_assoc()) {
+        $top_notifications[] = $r;
+    }
+    $stmt3->close();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
