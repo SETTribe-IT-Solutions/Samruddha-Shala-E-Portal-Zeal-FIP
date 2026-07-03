@@ -120,7 +120,7 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/db.js"></script>
-    <script src="js/ceo.js?v=5"></script>
+    <script src="js/ceo.js?v=11"></script>
     <script>
         const langStrings = {
             navTitle: { mar: 'टप्प्यांचा अहवाल', eng: 'Stages Report' },
