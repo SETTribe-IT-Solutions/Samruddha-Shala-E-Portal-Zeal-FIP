@@ -22,20 +22,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $percentages = $_POST['percentage'] ?? [];
     $is_completed = $_POST['is_completed'] ?? [];
 
+    $remarks = $_POST['remarks'] ?? [];
+
     if (!empty($work_id)) {
         for ($i = 0; $i < 4; $i++) {
             $stage_name = mysqli_real_escape_string($conn, $stages[$i] ?? '');
             $pct = isset($percentages[$i]) && $percentages[$i] !== '' ? (float)$percentages[$i] : 0;
             $completed = isset($is_completed[$i]) ? 1 : 0;
             $stage_no = $i + 1;
+            
+            $remark = mysqli_real_escape_string($conn, $remarks[$i] ?? '');
+            
+            // Handle file upload
+            $image_path = '';
+            $base64_img = $_POST['live_image_base64'][$i] ?? '';
+            
+            if ($completed == 1 && !empty($base64_img)) {
+                $image_parts = explode(";base64,", $base64_img);
+                if (count($image_parts) == 2) {
+                    $image_type_aux = explode("image/", $image_parts[0]);
+                    $image_type = $image_type_aux[1] ?? 'jpeg';
+                    $image_base64 = base64_decode($image_parts[1]);
+                    
+                    $target_dir = "../uploads/progress/";
+                    if (!is_dir($target_dir)) {
+                        mkdir($target_dir, 0777, true);
+                    }
+                    
+                    $file_name = "work_" . $work_id . "_stage_" . $stage_no . "_" . time() . "." . $image_type;
+                    $target_file = $target_dir . $file_name;
+                    
+                    if (file_put_contents($target_file, $image_base64)) {
+                        $image_path = "uploads/progress/" . $file_name;
+                    }
+                }
+            }
 
-            if (!empty($stage_name)) {
-                $sql = "INSERT INTO hm_work_progress (work_id, stage_no, stage_name, is_completed, progress_percentage, created_date, updated_date) 
-                        VALUES ('$work_id', '$stage_no', '$stage_name', '$completed', '$pct', NOW(), NOW())
+            if (!empty($stage_name) && $completed == 1) {
+                $sql = "INSERT INTO hm_work_progress (work_id, stage_no, stage_name, is_completed, progress_percentage, live_image, remarks, created_date, updated_date) 
+                        VALUES ('$work_id', '$stage_no', '$stage_name', '$completed', '$pct', '$image_path', '$remark', NOW(), NOW())
                         ON DUPLICATE KEY UPDATE 
                         stage_name = VALUES(stage_name), 
                         is_completed = VALUES(is_completed), 
                         progress_percentage = VALUES(progress_percentage), 
+                        live_image = IF('$image_path' != '', VALUES(live_image), live_image),
+                        remarks = VALUES(remarks),
                         updated_date = NOW()";
                 mysqli_query($conn, $sql);
             }
@@ -57,10 +88,35 @@ if ($wt_query) {
 
 // Fetch works with their IDs and work_types for filtering
 $works = [];
-$wn_query = mysqli_query($conn, "SELECT id, work_name, work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' ORDER BY work_name ASC");
+$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
 if ($wn_query) {
     while($row = mysqli_fetch_assoc($wn_query)){
         $works[] = $row;
+    }
+}
+
+// Fetch CEO defined stages mapped by work name
+$ceo_stages = [];
+$ceo_query = mysqli_query($conn, "SELECT work_name, stages, percentages FROM ceo_create_stage");
+if ($ceo_query) {
+    while($row = mysqli_fetch_assoc($ceo_query)) {
+        $ceo_stages[trim($row['work_name'])] = [
+            'stages' => array_map('trim', explode(',', $row['stages'])),
+            'percentages' => array_map('trim', explode(',', $row['percentages']))
+        ];
+    }
+}
+
+// Fetch existing progress
+$existing_progress = [];
+$prog_query = mysqli_query($conn, "SELECT work_id, stage_no, is_completed, live_image, remarks FROM hm_work_progress WHERE is_completed = 1");
+if ($prog_query) {
+    while($row = mysqli_fetch_assoc($prog_query)) {
+        $existing_progress[$row['work_id']][$row['stage_no']] = [
+            'is_completed' => $row['is_completed'],
+            'live_image' => $row['live_image'],
+            'remarks' => $row['remarks']
+        ];
     }
 }
 ?>
@@ -74,6 +130,9 @@ if ($wn_query) {
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
@@ -82,7 +141,45 @@ if ($wn_query) {
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=2.0.2" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.0.3" rel="stylesheet">
+
+    <style>
+        #content, .hm-main-content {
+            overflow-y: auto !important;
+            min-height: 0 !important;
+        }
+        .title-underline {
+            height: 3px; 
+            background-color: #6a1b9a; 
+            margin: 0 auto; 
+            border-radius: 2px;
+        }
+        .stage-circle {
+            width: 28px; 
+            height: 28px; 
+            border-radius: 50%; 
+            background: linear-gradient(135deg, #6a1b9a 0%, #8e44ad 100%); 
+            font-weight: 700; 
+            font-size: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #6a1b9a 0%, #8e44ad 100%);
+            color: white;
+            border: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(106, 27, 154, 0.2);
+        }
+        .btn-save:hover {
+            background: linear-gradient(135deg, #5b1689 0%, #7d3c98 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(106, 27, 154, 0.3);
+        }
+    </style>
 </head>
 
 <body class="hm-dashboard-page">
@@ -115,7 +212,7 @@ if ($wn_query) {
             <?php endif; ?>
 
             <!-- Header Top Bar (Navbar) -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0">
+            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0 d-lg-none">
                 <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
                     <div class="d-flex align-items-center flex-grow-1 overflow-hidden">
                         <!-- Mobile Sidebar Toggle -->
@@ -131,19 +228,19 @@ if ($wn_query) {
                 <div class="pt-1 pb-2 px-4 flex-grow-1 d-flex flex-column">
                     
                     <div class="hm-card p-4" style="width: 100%; border-radius: 20px;">
-                        <form id="progressForm" action="" method="POST">
+                        <form id="progressForm" action="" method="POST" enctype="multipart/form-data" onsubmit="return validateForm(event)">
                         
                         <!-- Main Title -->
                         <div class="text-center mb-3">
                             <h2 class="fw-bold text-dark mb-2" style="color: #0f172a;">Update Stage Progress</h2>
-                            <div style="height: 3px; width: 120px; background-color: #3b82f6; margin: 0 auto; border-radius: 2px;"></div>
+                            <div class="title-underline" style="width: 120px;"></div>
                         </div>
 
                         <!-- General Information -->
                         <div class="mb-3 border rounded-4 p-3" style="border-color: #e2e8f0 !important;">
                             <div class="text-center mb-3">
                                 <h5 class="fw-bold mb-2" style="color: #1e293b;">General Information</h5>
-                                <div style="height: 3px; width: 150px; background-color: #3b82f6; margin: 0 auto; border-radius: 2px;"></div>
+                                <div class="title-underline" style="width: 150px;"></div>
                             </div>
 
                             <div class="row g-4">
@@ -158,7 +255,7 @@ if ($wn_query) {
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold" style="color: #334155; font-size: 14px;">Work Name <span class="text-danger">*</span></label>
-                                    <select name="work_name" id="work_name" class="form-select py-2" style="border-radius: 8px; border: 1px solid #cbd5e1;" required>
+                                    <select name="work_name" id="work_name" class="form-select py-2" style="border-radius: 8px; border: 1px solid #cbd5e1;" required onchange="autofillStages()">
                                         <option value="">-- Select Work Name --</option>
                                         <?php foreach($works as $work): ?>
                                             <option value="<?php echo htmlspecialchars($work['id']); ?>" data-type="<?php echo htmlspecialchars($work['work_type']); ?>"><?php echo htmlspecialchars($work['work_name']); ?></option>
@@ -172,50 +269,166 @@ if ($wn_query) {
                         <div class="p-3 flex-grow-1" style="background-color: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0;">
                             <div class="text-center mb-3">
                                 <h5 class="fw-bold mb-2" style="color: #1e293b;">Stage Progress</h5>
-                                <div style="height: 3px; width: 100px; background-color: #3b82f6; margin: 0 auto; border-radius: 2px;"></div>
+                                <div class="title-underline" style="width: 100px;"></div>
                             </div>
 
                             <!-- Row 1 -->
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="d-flex justify-content-center align-items-center text-white me-3 flex-shrink-0" style="width: 28px; height: 28px; border-radius: 50%; background-color: #0ea5e9; font-weight: 700; font-size: 14px;">1</div>
-                                <input name="is_completed[0]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;">
-                                <input name="stage_name[0]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-                                <div class="input-group flex-shrink-0" style="width: 140px;">
-                                    <input name="percentage[0]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
-                                    <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                            <div class="stage-row" id="stage_row_0">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="stage-circle me-3 flex-shrink-0">1</div>
+                                    <input name="is_completed[0]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(0)">
+                                    <input name="stage_name[0]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <div class="input-group flex-shrink-0" style="width: 140px;">
+                                        <input name="percentage[0]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
+                                        <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                                    </div>
+                                </div>
+                                <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_0">
+                                    <div class="row g-3">
+                                        <div class="col-md-5">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            
+                                            <!-- Hidden base64 input -->
+                                            <input type="hidden" name="live_image_base64[0]" id="live_image_base64_0" value="">
+                                            
+                                            <!-- Actual File Inputs -->
+                                            <input type="file" id="gallery_input_0" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 0)">
+                                            
+                                            <div class="d-flex gap-2" id="btn_group_0">
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(0)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_0').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                            </div>
+                                            
+                                            <div id="preview_container_0" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
+                                                <canvas id="canvas_0" style="width: 100%; display: block;"></canvas>
+                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(0)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[0]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Row 2 -->
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="d-flex justify-content-center align-items-center text-white me-3 flex-shrink-0" style="width: 28px; height: 28px; border-radius: 50%; background-color: #0ea5e9; font-weight: 700; font-size: 14px;">2</div>
-                                <input name="is_completed[1]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;">
-                                <input name="stage_name[1]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-                                <div class="input-group flex-shrink-0" style="width: 140px;">
-                                    <input name="percentage[1]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
-                                    <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                            <div class="stage-row" id="stage_row_1">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="stage-circle me-3 flex-shrink-0">2</div>
+                                    <input name="is_completed[1]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(1)">
+                                    <input name="stage_name[1]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <div class="input-group flex-shrink-0" style="width: 140px;">
+                                        <input name="percentage[1]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
+                                        <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                                    </div>
+                                </div>
+                                <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_1">
+                                    <div class="row g-3">
+                                        <div class="col-md-5">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            
+                                            <!-- Hidden base64 input -->
+                                            <input type="hidden" name="live_image_base64[1]" id="live_image_base64_1" value="">
+                                            
+                                            <!-- Actual File Inputs -->
+                                            <input type="file" id="gallery_input_1" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 1)">
+                                            
+                                            <div class="d-flex gap-2" id="btn_group_1">
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(1)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_1').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                            </div>
+                                            
+                                            <div id="preview_container_1" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
+                                                <canvas id="canvas_1" style="width: 100%; display: block;"></canvas>
+                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(1)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[1]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Row 3 -->
-                            <div class="d-flex align-items-center mb-3">
-                                <div class="d-flex justify-content-center align-items-center text-white me-3 flex-shrink-0" style="width: 28px; height: 28px; border-radius: 50%; background-color: #0ea5e9; font-weight: 700; font-size: 14px;">3</div>
-                                <input name="is_completed[2]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;">
-                                <input name="stage_name[2]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-                                <div class="input-group flex-shrink-0" style="width: 140px;">
-                                    <input name="percentage[2]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
-                                    <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                            <div class="stage-row" id="stage_row_2">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="stage-circle me-3 flex-shrink-0">3</div>
+                                    <input name="is_completed[2]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(2)">
+                                    <input name="stage_name[2]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <div class="input-group flex-shrink-0" style="width: 140px;">
+                                        <input name="percentage[2]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
+                                        <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                                    </div>
+                                </div>
+                                <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_2">
+                                    <div class="row g-3">
+                                        <div class="col-md-5">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            
+                                            <!-- Hidden base64 input -->
+                                            <input type="hidden" name="live_image_base64[2]" id="live_image_base64_2" value="">
+                                            
+                                            <!-- Actual File Inputs -->
+                                            <input type="file" id="gallery_input_2" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 2)">
+                                            
+                                            <div class="d-flex gap-2" id="btn_group_2">
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(2)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_2').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                            </div>
+                                            
+                                            <div id="preview_container_2" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
+                                                <canvas id="canvas_2" style="width: 100%; display: block;"></canvas>
+                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(2)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[2]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Row 4 -->
-                            <div class="d-flex align-items-center mb-2">
-                                <div class="d-flex justify-content-center align-items-center text-white me-3 flex-shrink-0" style="width: 28px; height: 28px; border-radius: 50%; background-color: #0ea5e9; font-weight: 700; font-size: 14px;">4</div>
-                                <input name="is_completed[3]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;">
-                                <input name="stage_name[3]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
-                                <div class="input-group flex-shrink-0" style="width: 140px;">
-                                    <input name="percentage[3]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
-                                    <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                            <div class="stage-row" id="stage_row_3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="stage-circle me-3 flex-shrink-0">4</div>
+                                    <input name="is_completed[3]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(3)">
+                                    <input name="stage_name[3]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <div class="input-group flex-shrink-0" style="width: 140px;">
+                                        <input name="percentage[3]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
+                                        <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
+                                    </div>
+                                </div>
+                                <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_3">
+                                    <div class="row g-3">
+                                        <div class="col-md-5">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            
+                                            <!-- Hidden base64 input -->
+                                            <input type="hidden" name="live_image_base64[3]" id="live_image_base64_3" value="">
+                                            
+                                            <!-- Actual File Inputs -->
+                                            <input type="file" id="gallery_input_3" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 3)">
+                                            
+                                            <div class="d-flex gap-2" id="btn_group_3">
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(3)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_3').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                            </div>
+                                            
+                                            <div id="preview_container_3" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
+                                                <canvas id="canvas_3" style="width: 100%; display: block;"></canvas>
+                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(3)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[3]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -223,7 +436,7 @@ if ($wn_query) {
                         <!-- Submit Button -->
                         <div class="d-flex justify-content-center gap-4 mt-4 mb-1">
                             <button type="reset" class="btn btn-light py-2 fw-bold shadow-sm" style="border-radius: 8px; font-size: 16px; width: 200px; border: 1px solid #cbd5e1; color: #475569;">Reset</button>
-                            <button type="submit" class="btn btn-primary py-2 fw-bold shadow-sm" style="border-radius: 8px; background-color: #096bc5; border-color: #096bc5; font-size: 16px; width: 200px;">Save</button>
+                            <button type="submit" class="btn btn-save py-2 fw-bold shadow-sm" style="border-radius: 8px; font-size: 16px; width: 200px;">Save</button>
                         </div>
                         
                         </form>
@@ -241,11 +454,84 @@ if ($wn_query) {
 
 </div>
 
+<!-- Camera Modal -->
+<div class="modal fade" id="cameraModal" tabindex="-1" aria-labelledby="cameraModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
+      <div class="modal-header bg-dark text-white" style="border-radius: 16px 16px 0 0;">
+        <h5 class="modal-title" id="cameraModalLabel"><i class="fa-solid fa-camera"></i> Take Live Photo</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center p-0 bg-black position-relative" style="min-height: 300px; display: flex; align-items: center; justify-content: center;">
+        <video id="camera_video" autoplay playsinline style="width: 100%; max-height: 70vh; display: block; object-fit: contain;"></video>
+      </div>
+      <div class="modal-footer justify-content-center bg-dark">
+        <button type="button" class="btn btn-secondary py-2 px-4" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary py-2 px-4" onclick="captureFromVideo()" style="background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;"><i class="fa-solid fa-camera me-1"></i> Capture</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
     function toggleSidebar() {
         document.getElementById('sidebar').classList.toggle('active');
+    }
+
+    const ceoDefinedStages = <?php echo json_encode($ceo_stages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const existingProgress = <?php echo json_encode($existing_progress, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+    function validateForm(event) {
+        var isValid = true;
+        var hasCheckedStage = false;
+
+        for (var i = 0; i < 4; i++) {
+            var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
+            var base64Input = document.getElementById('live_image_base64_' + i);
+            
+            // Only validate stages that are checked and NOT disabled (meaning they are NEW)
+            if (checkbox && checkbox.checked && !checkbox.disabled) {
+                hasCheckedStage = true;
+                if (!base64Input || base64Input.value === "") {
+                    isValid = false;
+                    break;
+                }
+            }
+        }
+
+        if (!isValid) {
+            event.preventDefault();
+            Swal.fire({
+                icon: 'error',
+                title: 'Missing Image',
+                text: 'Please upload a Live Image for the selected stage before submitting.'
+            });
+            return false;
+        }
+
+        if (!hasCheckedStage) {
+            // Make sure they aren't just submitting an empty form if they have uncompleted stages
+            var anyDisabled = false;
+            for (var i = 0; i < 4; i++) {
+                var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
+                if (checkbox && checkbox.checked && checkbox.disabled) {
+                    anyDisabled = true;
+                }
+            }
+            if(!anyDisabled){
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No Stage Selected',
+                    text: 'Please check at least one stage to update its progress.'
+                });
+                return false;
+            }
+        }
+
+        return true;
     }
 
     function filterWorkNames() {
@@ -255,6 +541,7 @@ if ($wn_query) {
         
         // Reset selection
         nameSelect.value = '';
+        autofillStages(); // Clear out stages if resetting work name
         
         var options = nameSelect.getElementsByTagName('option');
         for (var i = 0; i < options.length; i++) {
@@ -267,6 +554,296 @@ if ($wn_query) {
             } else {
                 opt.style.display = 'none';
             }
+        }
+    }
+
+    function toggleExtraFields(index) {
+        var checkbox = document.querySelector('input[name="is_completed[' + index + ']"]');
+        var extraFields = document.getElementById('extra_fields_' + index);
+        var base64Input = document.getElementById('live_image_base64_' + index);
+        var remarksInput = document.querySelector('input[name="remarks[' + index + ']"]');
+        
+        if (checkbox && checkbox.checked) {
+            if (extraFields) {
+                extraFields.classList.remove('d-none');
+                extraFields.classList.add('d-block');
+            }
+            if (base64Input) base64Input.required = true;
+            if (remarksInput) remarksInput.required = true;
+        } else {
+            if (extraFields) {
+                extraFields.classList.add('d-none');
+                extraFields.classList.remove('d-block');
+            }
+            if (base64Input) base64Input.required = false;
+            if (remarksInput) remarksInput.required = false;
+        }
+    }
+
+    // --- Webcam Capture Logic ---
+    let currentCameraIndex = null;
+    let cameraStream = null;
+
+    function openCamera(index) {
+        currentCameraIndex = index;
+        const video = document.getElementById('camera_video');
+        
+        // Open Bootstrap Modal
+        var cameraModalEl = document.getElementById('cameraModal');
+        var myModal = new bootstrap.Modal(cameraModalEl, {
+            backdrop: 'static',
+            keyboard: false
+        });
+        myModal.show();
+        
+        // Request Camera Access
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+            .then(function(stream) {
+                cameraStream = stream;
+                video.srcObject = stream;
+                video.play();
+            })
+            .catch(function(err) {
+                console.error("Error accessing camera: ", err);
+                alert("Could not access the camera. Please ensure you have granted camera permissions.");
+                myModal.hide();
+            });
+        } else {
+            alert("Your browser does not support accessing the camera directly.");
+            myModal.hide();
+        }
+    }
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+    }
+
+    // Stop camera when modal is hidden
+    document.getElementById('cameraModal').addEventListener('hidden.bs.modal', function () {
+        stopCamera();
+    });
+
+    function captureFromVideo() {
+        if (currentCameraIndex === null) return;
+        
+        const video = document.getElementById('camera_video');
+        if (!video.videoWidth) return; // Not ready
+        
+        // Create a temporary canvas to extract the frame
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = video.videoWidth;
+        tempCanvas.height = video.videoHeight;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+        
+        // Convert to data URL
+        const dataUrl = tempCanvas.toDataURL('image/jpeg', 0.9);
+        
+        // Close Modal
+        var modalEl = document.getElementById('cameraModal');
+        var modal = bootstrap.Modal.getInstance(modalEl);
+        modal.hide();
+        
+        // Convert dataURL to Blob/File to pass to the existing processImage function
+        fetch(dataUrl)
+        .then(res => res.blob())
+        .then(blob => {
+            const file = new File([blob], "camera_capture.jpg", { type: "image/jpeg" });
+            
+            // Ask for geolocation
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        processImage(file, currentCameraIndex, position.coords.latitude, position.coords.longitude);
+                    },
+                    function(error) {
+                        console.log("Geolocation error:", error);
+                        processImage(file, currentCameraIndex, null, null); // Proceed without location if denied
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                processImage(file, currentCameraIndex, null, null);
+            }
+        });
+    }
+    // --- End Webcam Capture Logic ---
+
+    function handleImageSelection(event, index) {
+        var file = event.target.files[0];
+        if (!file) return;
+        
+        // Ask for geolocation
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    processImage(file, index, position.coords.latitude, position.coords.longitude);
+                },
+                function(error) {
+                    console.log("Geolocation error:", error);
+                    // Proceed without location if denied
+                    processImage(file, index, null, null);
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        } else {
+            processImage(file, index, null, null);
+        }
+    }
+
+    function processImage(file, index, lat, lng) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            var img = new Image();
+            img.onload = function() {
+                var canvas = document.getElementById('canvas_' + index);
+                var ctx = canvas.getContext('2d');
+                
+                // Set canvas size matching image (or scaled down if too large)
+                var MAX_WIDTH = 1200;
+                var scale = 1;
+                if (img.width > MAX_WIDTH) {
+                    scale = MAX_WIDTH / img.width;
+                }
+                
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+                
+                // Draw image
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                
+                // Draw watermark
+                if (lat !== null && lng !== null) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+                    
+                    ctx.font = '24px Arial';
+                    ctx.fillStyle = 'white';
+                    
+                    var dateStr = new Date().toLocaleString('en-IN');
+                    ctx.fillText('Lat: ' + lat.toFixed(6) + ', Lng: ' + lng.toFixed(6), 20, canvas.height - 50);
+                    ctx.fillText('Time: ' + dateStr, 20, canvas.height - 20);
+                }
+                
+                // Save to base64 input
+                var base64Data = canvas.toDataURL('image/jpeg', 0.8);
+                document.getElementById('live_image_base64_' + index).value = base64Data;
+                
+                // UI changes
+                document.getElementById('btn_group_' + index).classList.add('d-none');
+                document.getElementById('preview_container_' + index).classList.remove('d-none');
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+    
+    function retakePhoto(index) {
+        document.getElementById('live_image_base64_' + index).value = '';
+        document.getElementById('gallery_input_' + index).value = '';
+        
+        document.getElementById('preview_container_' + index).classList.add('d-none');
+        document.getElementById('btn_group_' + index).classList.remove('d-none');
+    }
+
+    function autofillStages() {
+        var nameSelect = document.getElementById('work_name');
+        
+        // Clear all existing stage inputs first and show all rows by default
+        for (var i = 0; i < 4; i++) {
+            var stageInput = document.querySelector('input[name="stage_name[' + i + ']"]');
+            var percentInput = document.querySelector('input[name="percentage[' + i + ']"]');
+            var row = document.getElementById('stage_row_' + i);
+            
+            var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
+            var remarksInput = document.querySelector('input[name="remarks[' + i + ']"]');
+            var extraFields = document.getElementById('extra_fields_' + i);
+            var btnGroup = document.getElementById('btn_group_' + i);
+            var previewContainer = document.getElementById('preview_container_' + i);
+            
+            if (stageInput) { stageInput.value = ''; stageInput.readOnly = false; }
+            if (percentInput) { percentInput.value = ''; percentInput.readOnly = false; }
+            if (checkbox) { checkbox.checked = false; checkbox.disabled = false; }
+            if (remarksInput) { remarksInput.value = ''; remarksInput.readOnly = false; }
+            
+            if (extraFields) { extraFields.classList.add('d-none'); extraFields.classList.remove('d-block'); }
+            if (btnGroup) { btnGroup.classList.remove('d-none'); }
+            if (previewContainer) {
+                previewContainer.classList.add('d-none');
+                previewContainer.innerHTML = '<canvas id="canvas_' + i + '" style="width: 100%; display: block;"></canvas><button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(' + i + ')"><i class="fa-solid fa-rotate-right"></i></button>';
+            }
+            if (row) row.classList.remove('d-none'); // show by default
+        }
+        
+        if (nameSelect.selectedIndex <= 0) return;
+        
+        var selectedWorkName = nameSelect.options[nameSelect.selectedIndex].text.trim();
+        var selectedWorkId = nameSelect.value;
+        
+        if (ceoDefinedStages.hasOwnProperty(selectedWorkName)) {
+            var data = ceoDefinedStages[selectedWorkName];
+            var stages = data.stages || [];
+            var percentages = data.percentages || [];
+            
+            for (var i = 0; i < 4; i++) {
+                var row = document.getElementById('stage_row_' + i);
+                var stageInput = document.querySelector('input[name="stage_name[' + i + ']"]');
+                var percentInput = document.querySelector('input[name="percentage[' + i + ']"]');
+                
+                if (i < stages.length) {
+                    if (row) row.classList.remove('d-none'); // Show row
+                    if (stageInput && stages[i]) stageInput.value = stages[i];
+                    if (percentInput && percentages[i]) percentInput.value = percentages[i];
+                    
+                    // Check if already submitted
+                    if (existingProgress[selectedWorkId] && existingProgress[selectedWorkId][i + 1]) {
+                        var p = existingProgress[selectedWorkId][i + 1];
+                        if (p.is_completed == "1") {
+                            var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
+                            if (checkbox) { checkbox.checked = true; checkbox.disabled = true; }
+                            if (percentInput) percentInput.readOnly = true;
+                            if (stageInput) stageInput.readOnly = true;
+                            
+                            var extraFields = document.getElementById('extra_fields_' + i);
+                            if (extraFields) { extraFields.classList.remove('d-none'); extraFields.classList.add('d-block'); }
+                            
+                            var btnGroup = document.getElementById('btn_group_' + i);
+                            if (btnGroup) btnGroup.classList.add('d-none');
+                            
+                            var previewContainer = document.getElementById('preview_container_' + i);
+                            if (previewContainer) {
+                                previewContainer.classList.remove('d-none');
+                                previewContainer.innerHTML = '<div class="alert alert-success m-0 py-2 text-center" style="border-radius: 8px;"><i class="fa-solid fa-check-circle me-2"></i> Stage Already Submitted</div>';
+                            }
+                            
+                            var remarksInput = document.querySelector('input[name="remarks[' + i + ']"]');
+                            if (remarksInput) {
+                                remarksInput.value = p.remarks || 'No remarks provided';
+                                remarksInput.readOnly = true;
+                            }
+                        }
+                    }
+                } else {
+                    if (row) row.classList.add('d-none'); // Hide unconfigured row
+                }
+            }
+        } else {
+            // Not configured by CEO yet
+            for (var i = 0; i < 4; i++) {
+                var row = document.getElementById('stage_row_' + i);
+                if (row) row.classList.add('d-none'); // hide all if not configured
+            }
+            
+            Swal.fire({
+                icon: 'warning',
+                title: 'Not Configured',
+                text: 'The stages for this work have not been created by the CEO yet.',
+                confirmButtonColor: '#6a1b9a'
+            });
         }
     }
 </script>
