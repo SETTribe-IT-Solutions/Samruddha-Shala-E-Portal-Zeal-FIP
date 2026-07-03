@@ -221,6 +221,7 @@ if ($fs_query) {
                         </div>
 
                         <!-- Fund Availability & Work Information -->
+                        <form method="POST" action="hm_fund_details_db.php">
                         <div class="section-card mt-3">
                             <div class="section-title">Fund Availability & Work Information</div>
                             
@@ -239,7 +240,7 @@ if ($fs_query) {
                                     <select class="form-select" id="work_name" name="work_name">
                                         <option value="">Select</option>
                                         <?php foreach($works as $work): ?>
-                                            <option value="<?php echo htmlspecialchars($work['id']); ?>" data-type="<?php echo htmlspecialchars($work['work_type']); ?>"><?php echo htmlspecialchars($work['work_name']); ?></option>
+                                            <option value="<?php echo htmlspecialchars($work['work_name']); ?>" data-type="<?php echo htmlspecialchars($work['work_type']); ?>"><?php echo htmlspecialchars($work['work_name']); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
@@ -311,8 +312,9 @@ if ($fs_query) {
                         </div>
 
                         <div class="text-center mt-4 mb-2">
-                            <button type="submit" class="btn btn-save">Save</button>
+                            <button type="submit" name="save" class="btn btn-save">Save</button>
                         </div>
+                        </form>
                         
                     </div>
                 </div>
@@ -411,5 +413,19 @@ if ($fs_query) {
         document.getElementById('summary_remaining').innerText = '₹' + remainingAmount.toLocaleString('en-IN');
     }
 </script>
+<?php if(isset($_GET['status']) && $_GET['status'] == 'success'): ?>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        Swal.fire({
+            title: 'Success!',
+            text: 'Fund details have been successfully submitted.',
+            icon: 'success',
+            confirmButtonColor: '#6a1b9a'
+        }).then(() => {
+            window.history.replaceState(null, null, window.location.pathname);
+        });
+    });
+</script>
+<?php endif; ?>
 </body>
 </html>

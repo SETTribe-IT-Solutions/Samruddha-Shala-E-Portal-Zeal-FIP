@@ -83,7 +83,7 @@ if ($current_dir === 'Dashboard') {
     <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
     <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-list-check"></i> Work Status</a></li>
     <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
-    <li><a href="amount_utilization.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
+    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
     <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
 
 <?php } ?>
