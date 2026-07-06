@@ -8,6 +8,15 @@ if ($conn->connect_error) {
     echo "CONNECT_ERROR: {$conn->connect_error}";
     exit(1);
 }
+<<<<<<< Updated upstream
+=======
+<<<<<<< HEAD
+
+$res = $conn->query("SELECT * FROM talukas_school_data LIMIT 5");
+while ($row = $res->fetch_assoc()) {
+    print_r($row);
+=======
+>>>>>>> Stashed changes
 $tables = ['talukas_school_data', 'work_type_master', 'work_name_master', 'work_master', 'work_stages'];
 foreach ($tables as $table) {
     echo "\n--- TABLE: $table ---\n";
@@ -20,6 +29,10 @@ foreach ($tables as $table) {
         if ($row['Extra']) echo ' EXTRA=' . $row['Extra'];
         echo "\n";
     }
+<<<<<<< Updated upstream
+=======
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
+>>>>>>> Stashed changes
 }
 $conn->close();
 ?>

@@ -72,15 +72,27 @@ if ($current_dir === 'Dashboard') {
     <li><a href="sachiv_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
     <li><a href="sachiv_work_master.php"><i class="fa-solid fa-list"></i> Sachiv Work Master</a></li>
     <li><a href="Financial_Master.php"><i class="fa-solid fa-coins"></i> Financial Master</a></li>
+<<<<<<< Updated upstream
     <!-- <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li> -->
+=======
+<<<<<<< HEAD
+=======
+    <!-- <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li> -->
+>>>>>>> edec277111ecfeaad6476fbb818b4669df0330b8
+>>>>>>> Stashed changes
 
 <?php } elseif($role == 'HM') { ?>
 
     <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
     <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
     <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> HM Work Master</a></li>
+<<<<<<< Updated upstream
     <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
     <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
+=======
+    <li><a href="hm_utilization.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
+    <li><a href="amount_utilization.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
+>>>>>>> Stashed changes
     <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
 
 <?php } ?>
