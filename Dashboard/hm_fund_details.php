@@ -55,6 +55,9 @@ if ($fs_query) {
 
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -405,6 +408,29 @@ if ($fs_query) {
                 totalSpent += val;
             }
         });
+
+        if (totalSpent > approvedAmount) {
+            Swal.fire({
+                title: 'Limit Exceeded!',
+                text: 'Total spent amount cannot exceed the approved amount.',
+                icon: 'error',
+                confirmButtonColor: '#6a1b9a'
+            });
+            
+            // Clear the active input that caused the overage
+            if (document.activeElement && document.activeElement.classList.contains('amount-spent-input')) {
+                document.activeElement.value = '';
+                
+                // Recalculate
+                totalSpent = 0;
+                spentInputs.forEach(input => {
+                    const val = parseFloat(input.value);
+                    if (!isNaN(val)) {
+                        totalSpent += val;
+                    }
+                });
+            }
+        }
 
         const remainingAmount = approvedAmount - totalSpent;
 

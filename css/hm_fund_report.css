@@ -86,3 +86,10 @@ table.dataTable tbody td {
     border-radius: 8px;
     border: 1px solid #dee2e6;
 }
+
+/* Fix for DataTables length select dropdown arrow overlap */
+div.dataTables_length select {
+    width: auto !important;
+    padding-right: 32px !important;
+    display: inline-block;
+}
