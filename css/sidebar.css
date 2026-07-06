@@ -182,7 +182,11 @@
 ========================= */
 
 #content {
+<<<<<<< Updated upstream
     margin-left: 220px;
+=======
+    margin-left: 300px;
+>>>>>>> Stashed changes
     min-height: 100vh;
     background: #f8fafc;
     width: calc(100% - 300px);
