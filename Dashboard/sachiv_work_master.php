@@ -117,6 +117,7 @@ $count_total = count($works);
 <link href="../css/sidebar.css" rel="stylesheet">
 <link rel="stylesheet" href="css/sachiv_dashboard.css?v=<?php echo time(); ?>">
 
+<<<<<<<<< Temporary merge branch 1
 <style>
     .main-card {
         background: #ffffff;
@@ -159,7 +160,7 @@ $count_total = count($works);
     .table-container {
         border: 1px solid #e2e8f0;
         border-radius: 8px;
-        overflow: hidden;
+        overflow-x: auto;
     }
     .table {
         margin-bottom: 0;
@@ -181,6 +182,45 @@ $count_total = count($works);
         color: #334155;
         border: 1px solid #e2e8f0;
         padding: 12px 10px;
+    }
+
+    /* Custom Lightbox Styles */
+    .lightbox-popup {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    .lightbox-close-btn {
+        position: fixed !important;
+        top: 20px !important;
+        right: 20px !important;
+        color: #ffffff !important;
+        font-size: 40px !important;
+        background: rgba(0, 0, 0, 0.5) !important;
+        width: 50px !important;
+        height: 50px !important;
+        border-radius: 50% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        z-index: 10000 !important;
+    }
+    .lightbox-close-btn:hover {
+        background: rgba(255, 0, 0, 0.8) !important;
+        color: #ffffff !important;
+    }
+    
+    /* Ensure popups stay above the sidebar */
+    .swal2-container {
+        z-index: 1200 !important;
+    }
+    
+    /* Fit lightbox image nicely inside viewport */
+    .custom-lightbox-img {
+        max-height: 85vh !important;
+        object-fit: contain !important;
+        width: auto !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
     }
     
     /* Buttons & Badges */
@@ -230,6 +270,9 @@ $count_total = count($works);
         font-weight: 500;
     }
 </style>
+=========
+<link rel="stylesheet" href="../css/sachiv_work_master.css?v=<?php echo time(); ?>">
+>>>>>>>>> Temporary merge branch 2
 </head>
 <body class="sachiv-dashboard-page">
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -344,13 +387,16 @@ $count_total = count($works);
                                         $duration_html = "<div class='fw-bold text-dark'>{$duration_days} Day" . ($duration_days > 1 ? "s" : "") . "</div>";
                                     }
                                     
+<<<<<<<<< Temporary merge branch 1
                                     echo "<tr class='data-row' data-taluka='".htmlspecialchars($taluka, ENT_QUOTES)."' data-school='".htmlspecialchars($school, ENT_QUOTES)."'>";
-                                    echo "<td>{$sr_no}</td>";
-                                    echo "<td>{$taluka}</td>";
-                                    echo "<td>{$school}</td>";
-                                    echo "<td>{$work_type}</td>";
-                                    echo "<td class='work-name-cell'>{$work_name}</td>";
+                                    echo "<td data-label='Sr. No.'>{$sr_no}</td>";
+                                    echo "<td data-label='Taluka'>{$taluka}</td>";
+                                    echo "<td data-label='School Name'>{$school}</td>";
+                                    echo "<td data-label='Work Type'>{$work_type}</td>";
+                                    echo "<td data-label='Work Name' class='work-name-cell'>{$work_name}</td>";
                                     
+=========
+>>>>>>>>> Temporary merge branch 2
                                     $safe_name = htmlspecialchars($work_name, ENT_QUOTES);
                                     $safe_taluka = htmlspecialchars($taluka, ENT_QUOTES);
                                     $safe_school = htmlspecialchars($school, ENT_QUOTES);
@@ -368,11 +414,48 @@ $count_total = count($works);
                                     echo "<td data-label='Status'><span class='badge-status {$status_class}'>{$status}</span></td>";
                                     echo "<td data-label='Duration (Days)'>{$duration_html}</td>";
                                     
-                                    echo "<td>";
-                                    echo "<div class='d-flex justify-content-center gap-2'>";
-                                    echo "<button class='btn-reminder shadow-sm' onclick=\"confirmAction('Reminder', '{$safe_name}', '{$safe_taluka}')\"><i class='fa-solid fa-bell me-1'></i> Reminder</button>";
-                                    echo "<button class='btn-blocker shadow-sm' onclick=\"confirmAction('Blocker', '{$safe_name}', '{$safe_taluka}')\"><i class='fa-solid fa-ban me-1'></i> Blocker</button>";
+<<<<<<<<< Temporary merge branch 1
+                                    echo "<td data-label='Reminder / Blocker'>";
+                                    echo "<div class='d-flex justify-content-start justify-content-md-center gap-2'>";
+                                    $work_id = isset($work['id']) ? $work['id'] : 0;
+                                    echo "<button class='btn-reminder shadow-sm' onclick=\"confirmAction('Reminder', '{$safe_name}', '{$safe_taluka}', '{$safe_school}', {$duration_days}, {$work_id})\"><i class='fa-solid fa-bell me-1'></i> Reminder</button>";
+                                    echo "<button class='btn-blocker shadow-sm' onclick=\"confirmAction('Blocker', '{$safe_name}', '{$safe_taluka}', '{$safe_school}', {$duration_days}, {$work_id})\"><i class='fa-solid fa-ban me-1'></i> Blocker</button>";
                                     echo "</div>";
+=========
+                                    echo "<td class='p-2 align-middle'>";
+                                    if ($status == "Completed") {
+                                        echo "<div class='bg-success text-white w-100 d-flex align-items-center justify-content-center shadow-sm' style='height: 32px; border-radius: 4px; font-size: 12px; font-weight: 600;'>
+                                                <i class='fa-solid fa-check-circle me-1'></i> Completed
+                                              </div>";
+                                    } else {
+                                        echo "<div class='d-flex justify-content-center gap-2'>";
+                                        echo "<button class='btn-reminder shadow-sm' onclick=\"confirmAction('Reminder', '{$safe_name}', '{$safe_taluka}', '{$safe_school}')\"><i class='fa-solid fa-bell me-1'></i> Reminder</button>";
+                                        echo "<button class='btn-blocker shadow-sm' onclick=\"confirmAction('Blocker', '{$safe_name}', '{$safe_taluka}', '{$safe_school}')\"><i class='fa-solid fa-ban me-1'></i> Blocker</button>";
+                                        echo "</div>";
+                                        
+                                        $row_key = $taluka . '|' . $school . '|' . $work_name;
+                                        if (isset($row_replies[$row_key]) && count($row_replies[$row_key]) > 0) {
+                                            $latest_reply = $row_replies[$row_key][0];
+                                            $reply_msg = htmlspecialchars($latest_reply['hm_reply'], ENT_QUOTES);
+                                            $reply_type = htmlspecialchars($latest_reply['type'], ENT_QUOTES);
+                                            $reply_time = date('d M, h:i A', strtotime($latest_reply['updated_date']));
+                                            
+                                            $btn_style = "background: #f3e8ff; color: #6a1b9a; border: 1px solid #d8b4fe;";
+                                            $icon = "<i class='fa-solid fa-eye me-1'></i>";
+                                            
+                                            if ($reply_type === 'Blocker') {
+                                                $btn_style = "background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5;";
+                                                $icon = "<img src='https://fonts.gstatic.com/s/e/notoemoji/latest/26a0_fe0f/512.gif' style='width: 18px; height: 18px; margin-right: 4px;'>";
+                                            }
+
+                                            echo "<div class='mt-2 d-flex justify-content-center'>";
+                                            echo "<button class='btn btn-sm shadow-sm' style='{$btn_style} font-size: 11px; font-weight: 600;' onclick=\"viewHMReply('{$reply_type}', '{$reply_msg}', '{$reply_time}')\">";
+                                            echo "{$icon} View HM Reply";
+                                            echo "</button>";
+                                            echo "</div>";
+                                        }
+                                    }
+>>>>>>>>> Temporary merge branch 2
                                     echo "</td>";
                                     echo "</tr>";
                                 }
@@ -556,7 +639,19 @@ $count_total = count($works);
         }
     }
 
-    window.confirmAction = function(actionType, workName, taluka) {
+<<<<<<<<< Temporary merge branch 1
+    window.confirmAction = function(actionType, workName, taluka, schoolName, durationDays, workId) {
+        let defaultMsg = '';
+        if (actionType === 'Reminder') {
+            defaultMsg = `Reminder\n01-07-2026, 10:30 AM\nWork Completion\n${workName}\nPriority: This work has not been updated in 15 days. Please update.`;
+        }
+
+        Swal.fire({
+            title: `Send ${actionType} to HM?`,
+            html: `You are about to send a <b>${actionType.toLowerCase()}</b> regarding <b>${workName}</b> in <b>${taluka}</b>.`,
+            icon: 'question',
+=========
+    window.confirmAction = function(actionType, workName, taluka, school) {
         let defaultMsg = '';
         if (actionType === 'Reminder') {
             defaultMsg = 'Priority: This work has not been updated in 15 days. Please update as soon';
@@ -564,29 +659,139 @@ $count_total = count($works);
 
         Swal.fire({
             title: `Send ${actionType} to HM`,
-            html: `You are sending a ${actionType.toLowerCase()} regarding <b>${workName}</b> in <b>${taluka}</b>.`,
-            input: 'textarea',
-            inputValue: defaultMsg,
-            inputPlaceholder: 'Type your message for the HM here...',
-            inputAttributes: {
-                'aria-label': 'Type your message here'
-            },
+            html: `You are sending a ${actionType.toLowerCase()} regarding <b>${workName}</b> in <b>${taluka}</b> for <b>${school}</b>.`,
+>>>>>>>>> Temporary merge branch 2
             showCancelButton: true,
             confirmButtonText: '<i class="fa-solid fa-paper-plane me-1"></i> Send Message',
             confirmButtonColor: '#10b981',
             cancelButtonColor: '#ef4444'
         }).then((result) => {
             if (result.isConfirmed) {
-                Swal.fire({
-                    title: 'Message Sent!',
-                    text: `Your ${actionType.toLowerCase()} has been delivered to the HM.`,
-                    icon: 'success',
-                    confirmButtonColor: '#10b981'
+<<<<<<<<< Temporary merge branch 1
+                // Send data to backend
+                fetch('api/send_reminder_blocker.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: actionType,
+                        work_name: workName,
+                        taluka_name: taluka,
+                        school_name: schoolName,
+                        duration_days: durationDays,
+                        work_id: workId,
+                        message: defaultMsg
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if(data.success) {
+                        Swal.fire({
+                            title: 'Message Sent!',
+                            text: `Your ${actionType.toLowerCase()} has been delivered to the HM and saved to the database.`,
+=========
+                // Save to database via API
+                fetch('api_send_message.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action_type: actionType,
+                        work_name: workName,
+                        taluka: taluka,
+                        school: school,
+                        message: defaultMsg
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        Swal.fire({
+                            title: 'Message Sent!',
+                            text: `Your ${actionType.toLowerCase()} has been delivered to the HM.`,
+>>>>>>>>> Temporary merge branch 2
+                            icon: 'success',
+                            confirmButtonColor: '#10b981'
+                        });
+                    } else {
+<<<<<<<<< Temporary merge branch 1
+                        Swal.fire('Error', data.message || 'Failed to save to database', 'error');
+                    }
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    Swal.fire('Error', 'Network error occurred while saving', 'error');
+=========
+                        Swal.fire('Error', 'Could not send message. Please try again.', 'error');
+                    }
+                })
+                .catch(err => {
+                    Swal.fire('Error', 'Network error occurred.', 'error');
+>>>>>>>>> Temporary merge branch 2
                 });
             }
         });
     };
     
+<<<<<<<<< Temporary merge branch 1
+    window.viewFullImage = function(url) {
+        Swal.fire({
+            imageUrl: url,
+            imageAlt: 'Work Photo',
+            showCloseButton: true,
+            showConfirmButton: false,
+            customClass: {
+                image: 'img-fluid rounded shadow-lg custom-lightbox-img',
+                popup: 'lightbox-popup',
+                closeButton: 'lightbox-close-btn'
+            },
+            width: '90%',
+            padding: 0,
+            background: 'transparent',
+            backdrop: 'rgba(0,0,0,0.85)'
+        });
+=========
+    window.viewHMReply = function(type, message, time) {
+        let isBlocker = (type === 'Blocker');
+        let themeColor = isBlocker ? '#dc2626' : '#6a1b9a';
+        let bgColor = isBlocker ? '#fef2f2' : '#f3e8ff';
+        let borderColor = isBlocker ? '#fecaca' : '#e9d5ff';
+        
+        let swalOptions = {
+            width: '320px',
+            padding: '1.5em',
+            background: '#ffffff',
+            showCloseButton: true,
+            showConfirmButton: false,
+            html: `
+                <div style="text-align: center; margin-top: -10px;">
+                    ${isBlocker 
+                        ? `<img src="https://fonts.gstatic.com/s/e/notoemoji/latest/26a0_fe0f/512.gif" style="width: 50px; height: 50px; margin-bottom: 15px;">` 
+                        : `<div style="width: 50px; height: 50px; background: ${bgColor}; color: ${themeColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; font-size: 20px;"><i class="fa-solid fa-reply"></i></div>`
+                    }
+                    <h5 style="color: #1e293b; font-weight: 700; margin-bottom: 15px; font-size: 15px;">HM Reply (${type})</h5>
+                    
+                    <div style="background: ${bgColor}; border: 1px solid ${borderColor}; border-radius: 12px; padding: 12px 15px; text-align: left; position: relative;">
+                        <!-- Speech bubble pointer -->
+                        <div style="position: absolute; top: -8px; left: 50%; transform: translateX(-50%); border-width: 0 8px 8px 8px; border-style: solid; border-color: transparent transparent ${borderColor} transparent;"></div>
+                        <div style="position: absolute; top: -7px; left: 50%; transform: translateX(-50%); border-width: 0 7px 7px 7px; border-style: solid; border-color: transparent transparent ${bgColor} transparent;"></div>
+                        
+                        <p style="color: #334155; font-size: 13px; line-height: 1.5; margin-bottom: 10px; font-weight: 500;">
+                            "${message}"
+                        </p>
+                        <div style="display: flex; justify-content: flex-end; align-items: center;">
+                            <small style="color: ${themeColor}; font-size: 10px; font-weight: 600;"><i class="fa-regular fa-clock me-1"></i>${time}</small>
+                        </div>
+                    </div>
+                </div>
+            `,
+            customClass: {
+                popup: 'rounded-4 shadow-sm'
+            }
+        };
+
+        Swal.fire(swalOptions);
+>>>>>>>>> Temporary merge branch 2
+    };
+
     window.viewDetails = function(sr, taluka, school, type, name, status, duration) {
         const statusColor = status === 'Completed' ? 'success' : (status === 'Pending' ? 'warning' : 'primary');
         const img_url = 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=100';
@@ -595,8 +800,12 @@ $count_total = count($works);
             html: `
                 <div class="text-start mt-3" style="font-size: 14px;">
                     <div class="text-center mb-3">
-                        <img src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" style="max-height: 200px; width: 100%; object-fit: cover;" class="rounded shadow-sm" alt="Live Photo Preview">
-                        <div class="text-muted mt-1 small"><i class="fa-solid fa-camera"></i> Live Photo Preview</div>
+                        <button class="btn btn-sm btn-info shadow-sm text-white mb-2" onclick="document.getElementById('livePhotoPreview').style.display='block'; this.style.display='none';"><i class="fa-solid fa-camera me-1"></i> View Live Photo</button>
+                        <div id="livePhotoPreview" style="display: none;">
+                            <img src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" style="max-height: 200px; width: 100%; object-fit: cover;" class="rounded shadow-sm" alt="Live Photo Preview">
+                            <div class="text-muted mt-1 small"><i class="fa-solid fa-camera"></i> Live Photo Preview</div>
+                        </div>
+>>>>>>>>> Temporary merge branch 2
                     </div>
                     <table class="table table-bordered mb-0">
                         <tbody>
