@@ -60,31 +60,28 @@ if ($current_dir === 'Dashboard') {
 
 <?php if($role == 'CEO') { ?>
 
-    <li><a href="ceo_dashboard.php"><i class="fa-solid fa-gauge"></i>CEO Dashboard</a></li>
-    
-    <li><a href="ceo_create_work.php"><i class="fa-solid fa-briefcase"></i> Create Task</a></li>
-    <li><a href="ceo_task_management.php"><i class="fa-solid fa-plus"></i> Task Management </a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-pen"></i> Update Work Master</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-school"></i> CEO Work Master</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-user-tie"></i> Sachiv Work Master</a></li>
-    <li><a href="amount_utilization_ceo.php"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Utilization</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li>
-    <li><a href="create_user.php"><i class="fa-solid fa-user-plus"></i> Create User</a></li>
-    <li><a href="ceo_alerts.php"><i class="fa-solid fa-bell"></i> Alerts & Notifications</a></li>
+    <li><a href="ceo_dashboard.php"><i class="fa-solid fa-gauge"></i><span data-i18n="sideDashboard">CEO Dashboard</span></a></li>
+    <li><a href="ceo_task_management.php"><i class="fa-solid fa-circle-plus"></i><span data-i18n="sideCreateStages">Create Stages</span></a></li>
+    <li><a href="ceo_create_work.php"><i class="fa-solid fa-list-check"></i><span data-i18n="sideStagesReport">Stages Report</span></a></li>
+    <li><a href="work_report.php"><i class="fa-solid fa-file-lines"></i><span data-i18n="sideWorkReport">Work Report</span></a></li>
+    <li><a href="funding_report.php"><i class="fa-solid fa-file-invoice-dollar"></i><span data-i18n="sideFundingReport">Funding Report</span></a></li>
+    <li><a href="create_user.php"><i class="fa-solid fa-user-plus"></i><span data-i18n="sideCreateUser">Create User</span></a></li>
+    <li><a href="amount_utilization_ceo.php"><i class="fa-solid fa-indian-rupee-sign"></i><span data-i18n="sideFundUtil">Fund Utilization Details</span></a></li>
 <?php } elseif($role == 'SACHIV') { ?>
 
     <li><a href="sachiv_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
     <li><a href="sachiv_work_master.php"><i class="fa-solid fa-list"></i> Sachiv Work Master</a></li>
     <li><a href="Financial_Master.php"><i class="fa-solid fa-coins"></i> Financial Master</a></li>
+    <!-- <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li> -->
 
 <?php } elseif($role == 'HM') { ?>
 
     <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
-    <li><a href="update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Update Work Progress</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-school"></i> HM Work Master</a></li>
-    <li><a href="hm_utilization.php"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Utilization</a></li>
-    <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li>
-    <li><a href="notification.php"><i class="fa-solid fa-bell"></i> Notification</a></li>
+    <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
+    <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> HM Work Master</a></li>
+    <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
+    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
+    <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
 
 <?php } ?>
 
@@ -190,7 +187,3 @@ function showMaintenanceModal(event) {
     });
 }
 </script>
-<head>
-    <link rel="stylesheet" href="<?php echo $root_prefix; ?>css/style.css?v=1.0.1">
-    <link rel="stylesheet" href="<?php echo $root_prefix; ?>css/sidebar.css?v=1.0.1">
-</head>
