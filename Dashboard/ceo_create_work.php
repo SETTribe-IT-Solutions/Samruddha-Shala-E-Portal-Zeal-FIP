@@ -235,16 +235,16 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     warningTitle: "चेतावणी!",
                     errorTitle: "त्रुटी!",
                     confirmBtn: "ठीक आहे",
-                    // Sidebar
-                    sideDashboard: 'CEO डॅशबोर्ड',
-                    sideCreateStages: 'टप्पे तयार करा',
-                    sideStagesReport: 'टप्प्यांचा अहवाल',
-                    sideWorkReport: 'कामाचा अहवाल',
-                    sideFundingReport: 'निधी अहवाल',
-                    sideCreateUser: 'युझर तयार करा',
-                    sideFundUtil: 'निधी वापर तपशील'
+                    // Sidebar keys
+                    sideDashboard: "CEO डॅशबोर्ड",
+                    sideCreateStages: "टप्पे तयार करा",
+                    sideStagesReport: "टप्प्यांचा अहवाल",
+                    sideWorkReport: "कामाचा अहवाल",
+                    sideFundingReport: "निधी अहवाल",
+                    sideCreateUser: "युझर तयार करा",
+                    sideFundUtil: "निधी वापर तपशील"
                 },
-                eng: {
+                en: {
                     navbarHeader: "Create Stages",
                     pageTitle: "Create Stages",
                     basicInfo: "Basic Information",
@@ -278,24 +278,34 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     warningTitle: "Warning!",
                     errorTitle: "Error!",
                     confirmBtn: "OK",
-                    // Sidebar
-                    sideDashboard: 'CEO Dashboard',
-                    sideCreateStages: 'Create Stages',
-                    sideStagesReport: 'Stages Report',
-                    sideWorkReport: 'Work Report',
-                    sideFundingReport: 'Funding Report',
-                    sideCreateUser: 'Create User',
-                    sideFundUtil: 'Fund Utilization Details'
+                    // Sidebar keys
+                    sideDashboard: "CEO Dashboard",
+                    sideCreateStages: "Create Stages",
+                    sideStagesReport: "Stages Report",
+                    sideWorkReport: "Work Report",
+                    sideFundingReport: "Funding Report",
+                    sideCreateUser: "Create User",
+                    sideFundUtil: "Fund Utilization Details"
                 }
             };
 
-            let currentLang = localStorage.getItem("ceoLang") || "mar";
-            if (currentLang === "mr") currentLang = "mar";
-            if (currentLang === "en") currentLang = "eng";
+            // Read language setting, synchronizing with the global "ceoLang" key
+            let currentLang = "mr";
+            const globalLang = localStorage.getItem("ceoLang");
+            if (globalLang === "eng") {
+                currentLang = "en";
+            } else if (globalLang === "mar") {
+                currentLang = "mr";
+            } else {
+                currentLang = localStorage.getItem("ceo_create_work_lang") || "mr";
+            }
+
+            const langSelect = document.getElementById("langSelect");
 
             const applyLanguage = (lang) => {
                 currentLang = lang;
-                localStorage.setItem("ceoLang", lang);
+                localStorage.setItem("ceo_create_work_lang", lang);
+                localStorage.setItem("ceoLang", lang === "en" ? "eng" : "mar");
                 const t = translations[lang];
 
                 // Update button toggle classes
@@ -326,6 +336,14 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                 } else {
                     btnSubmitWork.innerHTML = t.submitLoading;
                 }
+
+                // Update sidebar items (if present in this page's translation dict)
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    if (t[key]) {
+                        el.textContent = t[key];
+                    }
+                });
 
                 // Populate placeholders in select selectors if nothing is selected
                 if (!workTypeSelect.value) {
@@ -373,7 +391,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
             });
 
             // Fetch Master Data
-            fetch("api_get_work_masters.php")
+            fetch("api_get_work_options.php")
                 .then(res => res.json())
                 .then(data => {
                     if (data.status) {
