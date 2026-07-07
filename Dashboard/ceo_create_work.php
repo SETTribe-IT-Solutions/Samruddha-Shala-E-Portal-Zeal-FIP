@@ -19,7 +19,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="css/style.css" rel="stylesheet">
+    <link href="css/style.css?v=<?php echo time(); ?>" rel="stylesheet">
     <link href="../css/sidebar.css" rel="stylesheet">
     <link rel="stylesheet" href="css/ceo_create_work.css">
 </head>
@@ -40,15 +40,13 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                         <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="mobileSidebarToggle" aria-label="Toggle Sidebar">
                             <i class="fa-solid fa-bars fs-6"></i>
                         </button>
-                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Stages Report</h4>
+                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Create Stages</h4>
                     </div>
                     <div class="ms-2 d-flex align-items-center flex-shrink-0">
-                        <!-- Language Selector Dropdown -->
-                        <div class="me-3">
-                            <select id="langSelect" class="form-select form-select-sm border-secondary-subtle rounded-3 shadow-sm" style="width: auto; font-family: 'Outfit', sans-serif; font-weight: 600; color: #2d064d; cursor: pointer;">
-                                <option value="mr" selected>मराठी</option>
-                                <option value="en">English</option>
-                            </select>
+                        <!-- Language Switcher Buttons -->
+                        <div class="d-flex align-items-center gap-2 flex-wrap language-switcher me-3">
+                            <button type="button" id="langMarBtn" class="btn btn-sm btn-primary" style="font-family: 'Outfit', sans-serif; font-weight: 600; min-width: 80px;">मराठी</button>
+                            <button type="button" id="langEngBtn" class="btn btn-sm btn-outline-primary" style="font-family: 'Outfit', sans-serif; font-weight: 600; min-width: 80px;">English</button>
                         </div>
                         <div class="position-relative me-3">
                             <a href="ceo_alerts.php" class="btn btn-link text-dark p-1 text-decoration-none" id="notifBellButton" title="View Alerts & Notifications">
@@ -203,7 +201,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
 
             // Language Translations Dictionary
             const translations = {
-                mr: {
+                mar: {
                     navbarHeader: "टप्पे तयार करा",
                     pageTitle: "टप्पे तयार करा",
                     basicInfo: "मूलभूत माहिती",
@@ -236,10 +234,18 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     successMsg: "काम आणि टप्पे यशस्वीरित्या तयार केले आहेत.",
                     warningTitle: "चेतावणी!",
                     errorTitle: "त्रुटी!",
-                    confirmBtn: "ठीक आहे"
+                    confirmBtn: "ठीक आहे",
+                    // Sidebar
+                    sideDashboard: 'CEO डॅशबोर्ड',
+                    sideCreateStages: 'टप्पे तयार करा',
+                    sideStagesReport: 'टप्प्यांचा अहवाल',
+                    sideWorkReport: 'कामाचा अहवाल',
+                    sideFundingReport: 'निधी अहवाल',
+                    sideCreateUser: 'युझर तयार करा',
+                    sideFundUtil: 'निधी वापर तपशील'
                 },
-                en: {
-                    navbarHeader: "Create Task",
+                eng: {
+                    navbarHeader: "Create Stages",
                     pageTitle: "Create Stages",
                     basicInfo: "Basic Information",
                     workType: 'Work Type (Civilian / Non-Civilian) <span class="text-danger">*</span>',
@@ -271,17 +277,32 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     successMsg: "Work and stages have been created successfully.",
                     warningTitle: "Warning!",
                     errorTitle: "Error!",
-                    confirmBtn: "OK"
+                    confirmBtn: "OK",
+                    // Sidebar
+                    sideDashboard: 'CEO Dashboard',
+                    sideCreateStages: 'Create Stages',
+                    sideStagesReport: 'Stages Report',
+                    sideWorkReport: 'Work Report',
+                    sideFundingReport: 'Funding Report',
+                    sideCreateUser: 'Create User',
+                    sideFundUtil: 'Fund Utilization Details'
                 }
             };
 
-            let currentLang = localStorage.getItem("ceo_create_work_lang") || "mr";
-            const langSelect = document.getElementById("langSelect");
+            let currentLang = localStorage.getItem("ceoLang") || "mar";
+            if (currentLang === "mr") currentLang = "mar";
+            if (currentLang === "en") currentLang = "eng";
 
             const applyLanguage = (lang) => {
                 currentLang = lang;
-                localStorage.setItem("ceo_create_work_lang", lang);
+                localStorage.setItem("ceoLang", lang);
                 const t = translations[lang];
+
+                // Update button toggle classes
+                document.getElementById('langMarBtn').classList.toggle('btn-primary', lang === 'mar');
+                document.getElementById('langMarBtn').classList.toggle('btn-outline-primary', lang !== 'mar');
+                document.getElementById('langEngBtn').classList.toggle('btn-primary', lang === 'eng');
+                document.getElementById('langEngBtn').classList.toggle('btn-outline-primary', lang !== 'eng');
 
                 // Update text contents
                 document.getElementById("pageMainHeader").textContent = t.navbarHeader;
@@ -329,11 +350,26 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                 }
 
                 updateStagesState();
+
+                // Translate all data-i18n elements on the page (like sidebar items)
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    if (t[key]) {
+                        el.textContent = t[key];
+                    }
+                });
+
+                // Notify sidebar translations helper if available
+                if (window.updateSidebarLanguage) {
+                    window.updateSidebarLanguage(lang);
+                }
             };
 
-            langSelect.value = currentLang;
-            langSelect.addEventListener("change", (e) => {
-                applyLanguage(e.target.value);
+            document.getElementById('langMarBtn').addEventListener('click', () => {
+                applyLanguage('mar');
+            });
+            document.getElementById('langEngBtn').addEventListener('click', () => {
+                applyLanguage('eng');
             });
 
             // Fetch Master Data
