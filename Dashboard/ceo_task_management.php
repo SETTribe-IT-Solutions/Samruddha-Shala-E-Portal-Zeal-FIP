@@ -40,7 +40,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                         <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="mobileSidebarToggle" aria-label="Toggle Sidebar">
                             <i class="fa-solid fa-bars fs-6"></i>
                         </button>
-                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Create Stages</h4>
+                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Task Management</h4>
                     </div>
                     <div class="ms-2 d-flex align-items-center flex-shrink-0">
                         <!-- Language Selector Dropdown -->
@@ -299,7 +299,16 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
             let sortField = 'sr'; // Default sort
             let sortDirection = 'asc'; // Default direction
             
-            let currentLang = localStorage.getItem("ceo_task_management_lang") || "mr";
+            // Read language setting, synchronizing with the global "ceoLang" key
+            let currentLang = "mr";
+            const globalLang = localStorage.getItem("ceoLang");
+            if (globalLang === "eng") {
+                currentLang = "en";
+            } else if (globalLang === "mar") {
+                currentLang = "mr";
+            } else {
+                currentLang = localStorage.getItem("ceo_task_management_lang") || "mr";
+            }
             
             // Translations
             const translations = {
@@ -355,7 +364,15 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     alertEditError: "त्रुटी!",
                     alertEditErrorText: "सुधारित करताना त्रुटी आली: ",
                     alertTotalNot100: "सर्व टप्प्यांची एकूण टक्केवारी १००% असणे आवश्यक आहे.",
-                    alertRequiredFields: "कृपया सर्व आवश्यक फील्ड भरा."
+                    alertRequiredFields: "कृपया सर्व आवश्यक फील्ड भरा.",
+                    // Sidebar keys
+                    sideDashboard: "CEO डॅशबोर्ड",
+                    sideCreateStages: "टप्पे तयार करा",
+                    sideStagesReport: "टप्प्यांचा अहवाल",
+                    sideWorkReport: "कामाचा अहवाल",
+                    sideFundingReport: "निधी अहवाल",
+                    sideCreateUser: "युझर तयार करा",
+                    sideFundUtil: "निधी वापर तपशील"
                 },
                 en: {
                     navbarHeader: "Task Management",
@@ -409,10 +426,18 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     alertEditError: "Error!",
                     alertEditErrorText: "Failed to update work: ",
                     alertTotalNot100: "Total stages percentage must equal exactly 100%.",
-                    alertRequiredFields: "Please fill in all required fields."
+                    alertRequiredFields: "Please fill in all required fields.",
+                    // Sidebar keys
+                    sideDashboard: "CEO Dashboard",
+                    sideCreateStages: "Create Stages",
+                    sideStagesReport: "Stages Report",
+                    sideWorkReport: "Work Report",
+                    sideFundingReport: "Funding Report",
+                    sideCreateUser: "Create User",
+                    sideFundUtil: "Fund Utilization Details"
                 }
             };
-
+ 
             // Sidebar and Header Setup
             const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
             const sidebar = document.getElementById('sidebar');
@@ -429,7 +454,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     }
                 });
             }
-
+ 
             const currentPath = window.location.pathname.split('/').pop() || 'ceo_dashboard.php';
             const sidebarLinks = document.querySelectorAll('#sidebar ul li a');
             sidebarLinks.forEach(link => {
@@ -438,7 +463,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     link.parentElement.classList.add('active');
                 }
             });
-
+ 
             // UI Elements to Translate
             const langSelect = document.getElementById('langSelect');
             const pageMainHeader = document.getElementById('pageMainHeader');
@@ -471,13 +496,14 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
             const editRemarksLabel = document.getElementById('editRemarksLabel');
             const btnEditClose = document.getElementById('btnEditClose');
             const btnSubmitEdit = document.getElementById('btnSubmitEdit');
-
+ 
             // Apply translations dynamically
             function applyLanguage(lang) {
                 currentLang = lang;
                 localStorage.setItem("ceo_task_management_lang", lang);
+                localStorage.setItem("ceoLang", lang === "en" ? "eng" : "mar");
                 const t = translations[lang];
-
+ 
                 pageMainHeader.textContent = t.navbarHeader;
                 reportTitle.innerHTML = `${t.reportTitle} <div class="title-underline bg-primary mx-auto mt-2" style="width: 80px; height: 4px; border-radius: 2px;"></div>`;
                 taskSearchInput.placeholder = t.searchPlaceholder;
@@ -487,21 +513,31 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                 lblShowEntries.textContent = t.lblShowEntries;
                 lblEntriesCount.textContent = t.lblEntriesCount;
                 
+                // Translate sidebar items (if present in this page's translation dict)
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    if (t[key]) {
+                        el.textContent = t[key];
+                    }
+                });
+
                 // Translate table headers
                 const headers = document.querySelectorAll('#tasksTable th');
-                headers[0].innerHTML = `${t.thSr} <i class="fa-solid fa-sort sort-icon ms-1 text-muted" id="sort-sr"></i>`;
-                headers[1].innerHTML = `${t.thType} <i class="fa-solid fa-sort sort-icon ms-1 text-muted" id="sort-type"></i>`;
-                headers[2].innerHTML = `${t.thName} <i class="fa-solid fa-sort sort-icon ms-1 text-muted" id="sort-name"></i>`;
-                headers[3].textContent = t.thStages;
-                headers[4].textContent = t.thRemarks;
-                headers[5].textContent = t.thAction;
+                if (headers.length >= 6) {
+                    headers[0].innerHTML = `${t.thSr} <i class="fa-solid fa-sort sort-icon ms-1 text-muted" id="sort-sr"></i>`;
+                    headers[1].innerHTML = `${t.thType} <i class="fa-solid fa-sort sort-icon ms-1 text-muted" id="sort-type"></i>`;
+                    headers[2].innerHTML = `${t.thName} <i class="fa-solid fa-sort sort-icon ms-1 text-muted" id="sort-name"></i>`;
+                    headers[3].textContent = t.thStages;
+                    headers[4].textContent = t.thRemarks;
+                    headers[5].textContent = t.thAction;
+                }
                 
                 // Reapply active sort icon styles
                 const activeSortIcon = document.getElementById(`sort-${sortField}`);
                 if (activeSortIcon) {
                     activeSortIcon.className = `fa-solid fa-sort-${sortDirection === 'asc' ? 'up' : 'down'} ms-1 text-primary`;
                 }
-
+ 
                 // Modal translations
                 viewStagesModalLabel.textContent = t.modalViewTitle;
                 modalThStageName.textContent = t.modalThStageName;
@@ -521,10 +557,10 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                 editRemarksLabel.textContent = t.lblEditRemarks;
                 btnEditClose.textContent = t.btnEditClose;
                 btnSubmitEdit.textContent = t.btnEditSave;
-
+ 
                 renderTable();
             }
-
+ 
             langSelect.value = currentLang;
             langSelect.addEventListener('change', function(e) {
                 applyLanguage(e.target.value);
@@ -532,7 +568,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
 
             // Fetch Master Data for dropdowns
             function loadMasterData() {
-                fetch('api_get_work_masters.php')
+                fetch('api_get_work_options.php')
                     .then(res => res.json())
                     .then(data => {
                         if (data.status) {
