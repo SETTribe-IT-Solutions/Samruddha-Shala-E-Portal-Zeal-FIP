@@ -172,24 +172,40 @@ background: linear-gradient(90deg, #0b63b7, #053a8a); color: white; border: none
                     
                     <div>
                         <h1 align="center" bold>Samruddha Shala</h1>
-                        <div style="color:#6b7280; font-size:13px;">E-Portal System</div>
+                        <div style="color:#6b7280; font-size:13px;" class="lang-en">E-Portal System</div>
+                        <div style="color:#6b7280; font-size:13px; display:none;" class="lang-mr">ई-पोर्टल प्रणाली</div>
                     </div>
                 </div>
 
+                <div style="position: absolute; top: 20px; right: 20px; z-index: 10;">
+                    <button type="button" id="langToggleBtn" onclick="toggleLanguage()" style="background: white; border: 1.5px solid #0b63b7; color: #0b63b7; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(11,99,183,0.1); transition: all 0.3s;">
+                        <span style="font-size: 16px;">🌐</span> <span id="langText">मराठी</span>
+                    </button>
+                </div>
+
                 <div class="card">
-                    <div class="login-title">लॉगिन / Welcome</div>
-                    <div class="login-sub">Sign in to continue to the E-Portal</div>
+                    <div class="login-title lang-en">Welcome</div>
+                    <div class="login-title lang-mr" style="display:none;">लॉगिन</div>
+                    
+                    <div class="login-sub lang-en">Sign in to continue to the E-Portal</div>
+                    <div class="login-sub lang-mr" style="display:none;">ई-पोर्टलवर सुरू ठेवण्यासाठी साइन इन करा</div>
 
                     <form method="POST">
                         <div class="form-group">
-                            <label>Username / उपयोगकर्ता नाव</label>
+                            <label>
+                                <span class="lang-en">Username</span>
+                                <span class="lang-mr" style="display:none;">उपयोगकर्ता नाव</span>
+                            </label>
                             <div class="input-with-icon">
                                 <span class="form-icon">👤</span>
                                 <input type="text" name="username" class="form-control" placeholder="Enter username" required>
                             </div>
                         </div>
                         <div class="form-group">
-    <label>Password / पासवर्ड</label>
+    <label>
+        <span class="lang-en">Password</span>
+        <span class="lang-mr" style="display:none;">पासवर्ड</span>
+    </label>
 
     <div class="input-with-icon">
         <span class="form-icon">🔒</span>
@@ -210,17 +226,30 @@ background: linear-gradient(90deg, #0b63b7, #053a8a); color: white; border: none
                        
 
                         <div class="controls">
-                            <label class="remember"><input type="checkbox" name="remember"> Remember me</label>
-                           <a href="verify_email.php">Forgot Password?</a>
+                            <label class="remember">
+                                <input type="checkbox" name="remember"> 
+                                <span class="lang-en">Remember me</span>
+                                <span class="lang-mr" style="display:none;">मला लक्षात ठेवा</span>
+                            </label>
+                           <a href="verify_email.php">
+                               <span class="lang-en">Forgot Password?</span>
+                               <span class="lang-mr" style="display:none;">पासवर्ड विसरलात?</span>
+                           </a>
                         </div>
 
-                        <button type="submit" name="login" class="btn-login">Login</button>
+                        <button type="submit" name="login" class="btn-login">
+                            <span class="lang-en">Login</span>
+                            <span class="lang-mr" style="display:none;">लॉगिन करा</span>
+                        </button>
 
                         <div class="social-row">
                           
                         </div>
                          <div class="back-link" align="center">
-                    <a href="index.php">← Back to Home</a>
+                    <a href="index.php">
+                        <span class="lang-en">← Back to Home</span>
+                        <span class="lang-mr" style="display:none;">← मुख्यपृष्ठावर परत</span>
+                    </a>
                 </div>
 
                     </form>
@@ -265,6 +294,44 @@ document.addEventListener('DOMContentLoaded', function(){
             // could add client-side validation here
         });
     }
+    
+    // Check saved language
+    var savedLang = localStorage.getItem('site_lang') || 'en';
+    if(savedLang === 'mr') {
+        setLanguage('mr');
+    }
 });
+
+function toggleLanguage() {
+    var currentLang = localStorage.getItem('site_lang') || 'en';
+    var newLang = currentLang === 'en' ? 'mr' : 'en';
+    setLanguage(newLang);
+}
+
+function setLanguage(lang) {
+    localStorage.setItem('site_lang', lang);
+    
+    var enElements = document.querySelectorAll('.lang-en');
+    var mrElements = document.querySelectorAll('.lang-mr');
+    var langText = document.getElementById('langText');
+    
+    if (lang === 'mr') {
+        enElements.forEach(el => el.style.display = 'none');
+        mrElements.forEach(el => el.style.display = '');
+        if(langText) langText.innerText = 'English';
+        
+        // Update placeholders
+        document.querySelector('input[name="username"]').placeholder = "उपयोगकर्ता नाव प्रविष्ट करा";
+        document.querySelector('input[name="password"]').placeholder = "पासवर्ड प्रविष्ट करा";
+    } else {
+        mrElements.forEach(el => el.style.display = 'none');
+        enElements.forEach(el => el.style.display = '');
+        if(langText) langText.innerText = 'मराठी';
+        
+        // Update placeholders
+        document.querySelector('input[name="username"]').placeholder = "Enter username";
+        document.querySelector('input[name="password"]').placeholder = "Enter password";
+    }
+}
 </script>
 
