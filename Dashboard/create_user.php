@@ -688,6 +688,34 @@ if ($usersResult) {
 			box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 			background: linear-gradient(135deg, #8f3bc3 0%, #3d165d 100%);
 		}
+
+		.language-switcher .btn {
+			min-width: 100px;
+			font-family: 'Outfit', sans-serif;
+			font-weight: 600;
+			border-radius: 16px;
+			font-size: 0.85rem;
+			padding: 10px 16px;
+			border: none !important;
+			color: #fff !important;
+			box-shadow: 0 10px 20px rgba(127, 42, 179, 0.18);
+			transition: all 0.3s ease;
+		}
+
+		.language-switcher .btn-primary {
+			background: linear-gradient(135deg, #6a1b9a, #f5c542) !important;
+			opacity: 1 !important;
+		}
+
+		.language-switcher .btn-outline-primary {
+			background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%) !important;
+			opacity: 0.65 !important;
+		}
+
+		.language-switcher .btn-outline-primary:hover {
+			background: linear-gradient(135deg, #6f239d 0%, #e2ad35 100%) !important;
+			opacity: 1 !important;
+		}
 	</style>
 </head>
 <body class="create-user-shell">
@@ -705,8 +733,8 @@ if ($usersResult) {
 						<h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Create User</h4>
 					</div>
 					<div class="d-flex align-items-center gap-2 flex-wrap language-switcher">
-						<button id="langMarBtn" class="btn btn-sm btn-primary">मराठी</button>
-						<button id="langEngBtn" class="btn btn-sm btn-outline-primary">English</button>
+						<button type="button" id="langMarBtn" class="btn btn-sm btn-primary">मराठी</button>
+						<button type="button" id="langEngBtn" class="btn btn-sm btn-outline-primary">English</button>
 					</div>
 				</div>
 			</nav>

@@ -148,6 +148,49 @@ document.addEventListener("DOMContentLoaded", function() {
             link.parentElement.classList.add("active");
         }
     });
+
+    // Translate sidebar items if ceoLang exists or default to mar
+    const ceoLang = localStorage.getItem('ceoLang') || 'mar';
+    const sidebarTranslations = {
+        mar: {
+            sideDashboard: 'CEO डॅशबोर्ड',
+            sideCreateStages: 'टप्पे तयार करा',
+            sideStagesReport: 'टप्प्यांचा अहवाल',
+            sideWorkReport: 'कामाचा अहवाल',
+            sideFundingReport: 'निधी अहवाल',
+            sideCreateUser: 'युझर तयार करा',
+            sideFundUtil: 'निधी वापर तपशील'
+        },
+        eng: {
+            sideDashboard: 'CEO Dashboard',
+            sideCreateStages: 'Create Stages',
+            sideStagesReport: 'Stages Report',
+            sideWorkReport: 'Work Report',
+            sideFundingReport: 'Funding Report',
+            sideCreateUser: 'Create User',
+            sideFundUtil: 'Fund Utilization Details'
+        }
+    };
+    
+    const translateSidebar = (lang) => {
+        let normalizedLang = lang;
+        if (lang === 'mr') normalizedLang = 'mar';
+        if (lang === 'en') normalizedLang = 'eng';
+        const t = sidebarTranslations[normalizedLang] || sidebarTranslations['mar'];
+        document.querySelectorAll('#sidebar [data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (t[key]) {
+                el.textContent = t[key];
+            }
+        });
+    };
+
+    translateSidebar(ceoLang);
+
+    // Expose a global helper so individual pages can trigger sidebar translation updates in real time
+    window.updateSidebarLanguage = function(lang) {
+        translateSidebar(lang);
+    };
 });
 
 function showMaintenanceModal(event) {

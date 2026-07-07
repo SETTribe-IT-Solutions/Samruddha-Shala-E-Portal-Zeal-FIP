@@ -567,3 +567,32 @@ body {
     line-height: 1.2 !important;
     letter-spacing: normal !important;
 }
+
+/* Language Switcher Button Styling */
+.language-switcher .btn {
+    min-width: 100px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+    border-radius: 16px !important;
+    font-size: 0.85rem;
+    padding: 10px 16px !important;
+    border: none !important;
+    color: #fff !important;
+    box-shadow: 0 10px 20px rgba(127, 42, 179, 0.18) !important;
+    transition: all 0.3s ease;
+}
+
+.language-switcher .btn-primary {
+    background: linear-gradient(135deg, #6a1b9a, #f5c542) !important;
+    opacity: 1 !important;
+}
+
+.language-switcher .btn-outline-primary {
+    background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%) !important;
+    opacity: 0.65 !important;
+}
+
+.language-switcher .btn-outline-primary:hover {
+    background: linear-gradient(135deg, #6f239d 0%, #e2ad35 100%) !important;
+    opacity: 1 !important;
+}
