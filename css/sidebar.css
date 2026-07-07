@@ -6,11 +6,11 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 280px;
+    width: 220px;
     height: 100vh;
-    --primary-color: #6a1b9a;
-    --secondary-color: #f5c542;
-    background: linear-gradient(180deg, #6a1b9a 0%, #f5c542 100%);
+    --primary-color: #5b168f;
+    --secondary-color: #d7a94b;
+    background: linear-gradient(180deg, #2d064d 0%, #5b168f 60%, #d7a94b 100%);
     color: #fff;
     display: flex;
     flex-direction: column;
@@ -182,9 +182,10 @@
 ========================= */
 
 #content {
-    margin-left: 280px;
+    margin-left: 220px;
     min-height: 100vh;
     background: #f8fafc;
+    width: calc(100% - 300px);
 }
 
 /* =========================
@@ -231,18 +232,21 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 280px;
 
     background: linear-gradient(180deg,
-            #6a1b9a 0%,
-            #8e44ad 35%,
-            #b76db8 65%,
-            #f5c542 100%);
+            #2d064d 0%,
+            #4a1073 35%,
+            #5b168f 65%,
+            #d7a94b 100%);
 
     color: #ffffff;
     overflow: hidden;
     z-index: 999;
-    box-shadow: 8px 0 30px rgba(106, 27, 154, 0.25);
+    box-shadow: 8px 0 30px rgba(45, 6, 77, 0.25);
 }
 
 /* HEADER */
@@ -409,7 +413,7 @@
 /* CONTENT */
 
 #content {
-    margin-left: 280px;
+    margin-left: 220px;
     min-height: 100vh;
 }
 
