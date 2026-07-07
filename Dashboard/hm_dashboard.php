@@ -15,21 +15,40 @@ include '../include/dbConfig.php';
 
 $hm_id = $_SESSION['user_id'];
 
-// Total Works KPI
-$workSummary = [];
-$workSql = "SELECT COUNT(*) AS total_works,
-        SUM(status = 'Pending') AS pending_works,
-        SUM(status = 'Completed') AS completed_works,
-        SUM(status = 'In Progress') AS in_progress_works
-    FROM work_master";
+// Total Works KPI calculated from talukas_school_data & hm_work_progress
+$totalWorks = 0;
+$pendingWorks = 0;
+$completedWorks = 0;
+$inProgressWorks = 0;
+
+$workSql = "
+    SELECT 
+        t.id,
+        COALESCE(SUM(p.progress_percentage), 0) as total_percent
+    FROM (
+        SELECT MIN(id) as id 
+        FROM talukas_school_data 
+        WHERE work_name IS NOT NULL AND work_name != '' 
+        GROUP BY TRIM(work_name), TRIM(work_type)
+    ) as unique_works
+    JOIN talukas_school_data t ON t.id = unique_works.id
+    LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
+    GROUP BY t.id
+";
 $workResult = mysqli_query($conn, $workSql);
 if ($workResult) {
-    $workSummary = mysqli_fetch_assoc($workResult);
+    while($row = mysqli_fetch_assoc($workResult)) {
+        $totalWorks++;
+        $percent = (float)$row['total_percent'];
+        if ($percent >= 100) {
+            $completedWorks++;
+        } elseif ($percent > 0) {
+            $inProgressWorks++;
+        } else {
+            $pendingWorks++;
+        }
+    }
 }
-$totalWorks = (int)($workSummary['total_works'] ?? 0);
-$pendingWorks = (int)($workSummary['pending_works'] ?? 0);
-$completedWorks = (int)($workSummary['completed_works'] ?? 0);
-$inProgressWorks = (int)($workSummary['in_progress_works'] ?? 0);
 
 if ($totalWorks == 0) {
     $completionPercent = 0;

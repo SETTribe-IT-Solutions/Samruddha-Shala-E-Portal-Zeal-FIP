@@ -6,7 +6,7 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
     exit();
 }
 
-if($_SESSION['role'] != 'HM'){
+if($_SESSION['role'] != 'HM' && $_SESSION['role'] != 'CEO'){
     header("Location: ../login.php");
     exit();
 }
@@ -29,10 +29,15 @@ $query = "
         t.id as work_id, 
         t.work_type, 
         t.work_name, 
-        SUM(p.progress_percentage) as total_percent
-    FROM talukas_school_data t
-    JOIN hm_work_progress p ON t.id = p.work_id
-    WHERE p.is_completed = 1
+        COALESCE(SUM(p.progress_percentage), 0) as total_percent
+    FROM (
+        SELECT MIN(id) as id 
+        FROM talukas_school_data 
+        WHERE work_name IS NOT NULL AND work_name != '' 
+        GROUP BY TRIM(work_name), TRIM(work_type)
+    ) as unique_works
+    JOIN talukas_school_data t ON t.id = unique_works.id
+    LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
     GROUP BY t.id, t.work_type, t.work_name
     ORDER BY t.id DESC
 ";
@@ -41,8 +46,17 @@ $result = mysqli_query($conn, $query);
 if ($result) {
     while($row = mysqli_fetch_assoc($result)) {
         // Calculate status
-        $status = ($row['total_percent'] >= 100) ? 'Completed' : 'In Progress';
-        $status_badge = ($status == 'Completed') ? '<span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-3 py-1">Completed</span>' : '<span class="badge bg-info bg-opacity-10 text-info border border-info rounded-pill px-3 py-1">In Progress</span>';
+        $percent = (float)$row['total_percent'];
+        if ($percent >= 100) {
+            $status = 'Completed';
+            $status_badge = '<span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-3 py-1">Completed</span>';
+        } elseif ($percent > 0) {
+            $status = 'In Progress';
+            $status_badge = '<span class="badge bg-info bg-opacity-10 text-info border border-info rounded-pill px-3 py-1">In Progress</span>';
+        } else {
+            $status = 'Pending';
+            $status_badge = '<span class="badge bg-danger bg-opacity-10 text-danger border border-danger rounded-pill px-3 py-1">Pending</span>';
+        }
         
         $row['status_text'] = $status;
         $row['status_badge'] = $status_badge;
@@ -51,13 +65,20 @@ if ($result) {
         $row['stages_btn'] = '<button class="btn btn-sm btn-primary rounded-pill px-3" style="background: #8b5cf6; border: none; box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);" onclick="viewStages('.$row['work_id'].')"><i class="fa-solid fa-eye me-1"></i> View</button>';
         
         // Action buttons
-        $row['action_btns'] = '
-            <a href="hm_update_work_progress.php" class="btn btn-sm rounded-circle me-1" style="background: #f59e0b; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-pen-to-square"></i></a>
-            <button class="btn btn-sm rounded-circle" style="background: #ef4444; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" onclick="deleteWork('.$row['work_id'].')"><i class="fa-solid fa-trash"></i></button>
-        ';
+        if ($_SESSION['role'] === 'HM') {
+            $row['action_btns'] = '
+                <a href="hm_update_work_progress.php" class="btn btn-sm rounded-circle me-1" style="background: #f59e0b; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-pen-to-square"></i></a>
+                <button class="btn btn-sm rounded-circle" style="background: #ef4444; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" onclick="deleteWork('.$row['work_id'].')"><i class="fa-solid fa-trash"></i></button>
+            ';
+        } else {
+            $row['action_btns'] = '<span class="text-muted small">No Action</span>';
+        }
         
         $works_data[] = $row;
     }
+    usort($works_data, function($a, $b) {
+        return (int)$b['work_id'] - (int)$a['work_id'];
+    });
 }
 ?>
 <!DOCTYPE html>
@@ -138,17 +159,18 @@ if ($result) {
             padding-left: 35px;
         }
         
-        .table-custom thead th {
+        #workMasterTable thead th {
             background-color: #2d3748;
             color: white;
             font-weight: 600;
             border: none;
             padding: 15px;
-            text-align: center;
+            text-align: center !important;
+            vertical-align: middle !important;
         }
-        .table-custom tbody td {
-            vertical-align: middle;
-            text-align: center;
+        #workMasterTable tbody td {
+            vertical-align: middle !important;
+            text-align: center !important;
             padding: 15px;
             border-bottom: 1px solid #e2e8f0;
             color: #475569;
@@ -457,14 +479,47 @@ if ($result) {
                     
                     data.stages.forEach(stage => {
                         let pct = parseFloat(stage.progress_percentage);
+                        let imageBtn = '';
+                        let imageHtml = '';
+                        
+                        if (stage.live_image) {
+                            let images = stage.live_image.split(',').map(img => img.trim()).filter(img => img !== '');
+                            let collapseId = 'collapseStage_' + stage.stage_no;
+                            imageBtn = ' <button class="btn btn-xs py-1 px-2.5 ms-2 rounded-pill text-white fw-bold shadow-sm" style="font-size: 11px; background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%); border: none; box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3); transition: all 0.2s;" type="button" data-bs-toggle="collapse" data-bs-target="#' + collapseId + '" aria-expanded="false" aria-controls="' + collapseId + '"><i class="fa-solid fa-image me-1"></i>Image (' + images.length + ')</button>';
+                            
+                            imageHtml = '<div class="collapse mt-2" id="' + collapseId + '">';
+                            imageHtml += '  <div class="p-2 rounded bg-light border">';
+                            
+                            if (images.length > 1) {
+                                imageHtml += '     <div class="d-flex overflow-auto gap-2 pb-2 scroll-panel" style="overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch;">';
+                                images.forEach(img => {
+                                    let imgUrl = '../' + img;
+                                    imageHtml += '        <div class="d-inline-block flex-shrink-0" style="width: 150px;">';
+                                    imageHtml += '           <img src="' + imgUrl + '" alt="' + stage.stage_name + '" class="img-fluid rounded border" style="width: 150px; height: 110px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.08); cursor: pointer;" onclick="window.open(\'' + imgUrl + '\', \'_blank\')">';
+                                    imageHtml += '        </div>';
+                                });
+                                imageHtml += '     </div>';
+                                imageHtml += '     <div class="text-center text-muted small mt-2"><i class="fa-solid fa-arrows-left-right me-1"></i>Scroll horizontally to see all images</div>';
+                            } else {
+                                let imgUrl = '../' + images[0];
+                                imageHtml += '     <div class="text-center">';
+                                imageHtml += '        <img src="' + imgUrl + '" alt="' + stage.stage_name + '" class="img-fluid rounded" style="max-height: 200px; object-fit: contain; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">';
+                                imageHtml += '     </div>';
+                            }
+                            
+                            imageHtml += '  </div>';
+                            imageHtml += '</div>';
+                        }
+
                         html += '<div class="mb-3 px-1">';
-                        html += '   <div class="d-flex justify-content-between mb-1">';
-                        html += '       <span class="small fw-semibold" style="color: #334155;">Stage ' + stage.stage_no + ': ' + stage.stage_name + '</span>';
+                        html += '   <div class="d-flex justify-content-between mb-1 align-items-center">';
+                        html += '       <span class="small fw-semibold" style="color: #334155;">Stage ' + stage.stage_no + ': ' + stage.stage_name + imageBtn + '</span>';
                         html += '       <span class="small fw-bold text-success">' + pct.toFixed(2) + '%</span>';
                         html += '   </div>';
                         html += '   <div class="progress" style="height: 8px; border-radius: 10px; background-color: #f1f5f9;">';
                         html += '       <div class="progress-bar bg-success" role="progressbar" style="width: ' + pct + '%; border-radius: 10px;"></div>';
                         html += '   </div>';
+                        html +=     imageHtml;
                         html += '</div>';
                     });
                     

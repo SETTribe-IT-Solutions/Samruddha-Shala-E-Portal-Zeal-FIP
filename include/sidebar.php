@@ -64,14 +64,13 @@ if ($current_dir === 'Dashboard') {
     <li><a href="ceo_create_work.php"><i class="fa-solid fa-circle-plus"></i><span data-i18n="sideCreateStages">Create Stages</span></a></li>
     <li><a href="ceo_task_management.php"><i class="fa-solid fa-list-check"></i><span data-i18n="sideStagesReport">Stages Report</span></a></li>
     <li><a href="work_report.php"><i class="fa-solid fa-file-lines"></i><span data-i18n="sideWorkReport">Work Report</span></a></li>
-    <li><a href="funding_report.php"><i class="fa-solid fa-file-invoice-dollar"></i><span data-i18n="sideFundingReport">Funding Report</span></a></li>
+    <li><a href="hm_fund_report.php"><i class="fa-solid fa-indian-rupee-sign"></i><span data-i18n="sideFundUtil">Fund Details</span></a></li>
     <li><a href="create_user.php"><i class="fa-solid fa-user-plus"></i><span data-i18n="sideCreateUser">Create User</span></a></li>
-    <li><a href="amount_utilization_ceo.php"><i class="fa-solid fa-indian-rupee-sign"></i><span data-i18n="sideFundUtil">Fund Utilization Details</span></a></li>
-<?php } elseif($role == 'SACHIV') { ?>
+<?php } elseif($role == 'SACHIV') { ?>  
 
     <li><a href="sachiv_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
     <li><a href="sachiv_work_master.php"><i class="fa-solid fa-list"></i> Sachiv Work Master</a></li>
-    <li><a href="Financial_Master.php"><i class="fa-solid fa-coins"></i> Financial Master</a></li>
+    <li><a href="hm_fund_report.php"><i class="fa-solid fa-coins"></i> Financial Master</a></li>
     <!-- <li><a href="#" onclick="showMaintenanceModal(event)"><i class="fa-solid fa-screwdriver-wrench"></i> Utility Master</a></li> -->
 
 <?php } elseif($role == 'HM') { ?>
@@ -108,6 +107,13 @@ if ($current_dir === 'Dashboard') {
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) {
+        sidebar.classList.toggle('active');
+    }
+}
+
 function confirmLogout(event) {
     event.preventDefault();
 

@@ -24,12 +24,13 @@ table.dataTable thead th {
     color: white;
     font-weight: 600;
     border-bottom: none;
-    text-align: center;
+    text-align: center !important;
+    vertical-align: middle !important;
 }
 
 table.dataTable tbody td {
-    vertical-align: middle;
-    text-align: center;
+    vertical-align: middle !important;
+    text-align: center !important;
 }
 
 /* Custom Export Button */

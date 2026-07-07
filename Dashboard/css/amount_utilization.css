@@ -141,8 +141,37 @@ body.ceo-dashboard-page .navbar {
 }
 
 @media (max-width: 991px) {
+    :root {
+        --ceo-sidebar-width: 0px;
+    }
+
     body.ceo-dashboard-page {
         overflow-y: auto;
+    }
+
+    body.ceo-dashboard-page #sidebar {
+        width: 250px;
+        min-width: 250px;
+        max-width: 250px;
+        left: -250px;
+        overflow-y: auto;
+        transition: 0.4s ease-in-out;
+    }
+
+    body.ceo-dashboard-page #sidebar.active {
+        left: 0;
+        box-shadow: 10px 0 32px rgba(91, 35, 140, 0.4);
+    }
+
+    body.ceo-dashboard-page #content {
+        margin-left: 0;
+        width: 100vw;
+        padding: calc(var(--ceo-header-height) + 12px) 12px calc(var(--ceo-footer-height) + 18px);
+    }
+
+    body.ceo-dashboard-page .ceo-fixed-header,
+    body.ceo-dashboard-page .ceo-fixed-footer {
+        left: 0;
     }
 
     body.ceo-dashboard-page .navbar {

@@ -85,8 +85,8 @@ elseif($_SESSION['role'] == 'HM')
 @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
 
-html, body { height: 100%; font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
-body { min-height: 100vh; margin: 0; display: flex; flex-direction: column; background: linear-gradient(135deg, #f3f8ff 0%, #e8f5ff 50%, #fff 100%); }
+html, body { height: 100%; font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; overflow-x: hidden; }
+body { min-height: 100vh; margin: 0; display: flex; flex-direction: column; background: linear-gradient(135deg, #f3f8ff 0%, #e8f5ff 50%, #fff 100%); overflow-x: hidden; }
 
 .site-banner-wrapper { background: linear-gradient(135deg, #fff8dc 0%, #fff2bf 55%, #ffe9a8 100%) !important; border-bottom: 2px solid #ecd28a !important; box-shadow: 0 2px 10px rgba(168, 124, 23, 0.14) !important; }
 
@@ -151,11 +151,24 @@ background: linear-gradient(90deg, #0b63b7, #053a8a); color: white; border: none
 .error { color: #cc1f1f; text-align: center; margin-top: 12px; font-size: 13px; animation: slideIn 0.4s ease-out; }
 
 @media (max-width: 900px) {
-    .login-panel { flex-direction: column; max-width: 900px; box-shadow: 0 35px 70px rgba(13, 71, 161, 0.1); }
-    .login-left { min-height: 400px; }
-    .login-right { padding: 32px 38px; }
+    .login-panel { flex-direction: column; max-width: 600px; box-shadow: 0 35px 70px rgba(13, 71, 161, 0.1); }
+    .login-left { display: none !important; }
+    .login-right { padding: 75px 30px 32px; }
     .brand { margin-bottom: 10px; }
     .small-illustration { width: 80px; right: 20px; top: 20px; }
+}
+
+@media (max-width: 480px) {
+    .login-panel { max-width: 100%; border-radius: 12px; }
+    .login-right { padding: 65px 16px 24px; }
+    .brand h1 { font-size: 22px !important; }
+    .login-title { font-size: 20px; }
+    #langToggleBtn {
+        padding: 4px 10px !important;
+        font-size: 11px !important;
+        top: 15px !important;
+        right: 15px !important;
+    }
 }
 
 </style>
