@@ -40,7 +40,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                         <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="mobileSidebarToggle" aria-label="Toggle Sidebar">
                             <i class="fa-solid fa-bars fs-6"></i>
                         </button>
-                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Stages Report</h4>
+                        <h4 class="fw-bold mb-0 text-truncate" id="pageMainHeader" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 800 !important; line-height: 1.2;" data-i18n="navTitle">Create Stages</h4>
                     </div>
                     <div class="ms-2 d-flex align-items-center flex-shrink-0">
                         <!-- Language Selector Dropdown -->
@@ -236,10 +236,18 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     successMsg: "काम आणि टप्पे यशस्वीरित्या तयार केले आहेत.",
                     warningTitle: "चेतावणी!",
                     errorTitle: "त्रुटी!",
-                    confirmBtn: "ठीक आहे"
+                    confirmBtn: "ठीक आहे",
+                    // Sidebar keys
+                    sideDashboard: "CEO डॅशबोर्ड",
+                    sideCreateStages: "टप्पे तयार करा",
+                    sideStagesReport: "टप्प्यांचा अहवाल",
+                    sideWorkReport: "कामाचा अहवाल",
+                    sideFundingReport: "निधी अहवाल",
+                    sideCreateUser: "युझर तयार करा",
+                    sideFundUtil: "निधी वापर तपशील"
                 },
                 en: {
-                    navbarHeader: "Create Task",
+                    navbarHeader: "Create Stages",
                     pageTitle: "Create Stages",
                     basicInfo: "Basic Information",
                     workType: 'Work Type (Civilian / Non-Civilian) <span class="text-danger">*</span>',
@@ -271,16 +279,35 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     successMsg: "Work and stages have been created successfully.",
                     warningTitle: "Warning!",
                     errorTitle: "Error!",
-                    confirmBtn: "OK"
+                    confirmBtn: "OK",
+                    // Sidebar keys
+                    sideDashboard: "CEO Dashboard",
+                    sideCreateStages: "Create Stages",
+                    sideStagesReport: "Stages Report",
+                    sideWorkReport: "Work Report",
+                    sideFundingReport: "Funding Report",
+                    sideCreateUser: "Create User",
+                    sideFundUtil: "Fund Utilization Details"
                 }
             };
 
-            let currentLang = localStorage.getItem("ceo_create_work_lang") || "mr";
+            // Read language setting, synchronizing with the global "ceoLang" key
+            let currentLang = "mr";
+            const globalLang = localStorage.getItem("ceoLang");
+            if (globalLang === "eng") {
+                currentLang = "en";
+            } else if (globalLang === "mar") {
+                currentLang = "mr";
+            } else {
+                currentLang = localStorage.getItem("ceo_create_work_lang") || "mr";
+            }
+
             const langSelect = document.getElementById("langSelect");
 
             const applyLanguage = (lang) => {
                 currentLang = lang;
                 localStorage.setItem("ceo_create_work_lang", lang);
+                localStorage.setItem("ceoLang", lang === "en" ? "eng" : "mar");
                 const t = translations[lang];
 
                 // Update text contents
@@ -305,6 +332,14 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                 } else {
                     btnSubmitWork.innerHTML = t.submitLoading;
                 }
+
+                // Update sidebar items (if present in this page's translation dict)
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    if (t[key]) {
+                        el.textContent = t[key];
+                    }
+                });
 
                 // Populate placeholders in select selectors if nothing is selected
                 if (!workTypeSelect.value) {
@@ -337,7 +372,7 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
             });
 
             // Fetch Master Data
-            fetch("api_get_work_masters.php")
+            fetch("api_get_work_options.php")
                 .then(res => res.json())
                 .then(data => {
                     if (data.status) {
