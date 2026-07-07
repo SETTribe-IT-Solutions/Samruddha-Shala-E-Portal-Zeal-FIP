@@ -514,14 +514,7 @@ if ($fundDistributionResult) {
                                 </div>
                             </div>
                                 <div class="row row-cols-2 row-cols-sm-3 row-cols-md-6 g-3">
-                                <div class="col">
-                                    <button type="button" class="btn taluka-button taluka-button-active w-100 py-4" data-lang-mar="सर्व तालुके" data-lang-eng="All Talukas" data-taluka="ALL" id="talukaAllButton">
-                                        <div class="taluka-button-inner">
-                                            <div class="taluka-icon bg-primary text-white mb-3"><i class="fa-solid fa-map"></i></div>
-                                            <span class="taluka-label fw-semibold" data-default="सर्व तालुके">सर्व तालुके</span>
-                                        </div>
-                                    </button>
-                                </div>
+
                                 <?php foreach ($talukaCoverage as $taluka): ?>
                                     <div class="col">
                                         <button type="button" class="btn taluka-button w-100 py-4" data-taluka="<?php echo htmlspecialchars($taluka['taluka_name'], ENT_QUOTES); ?>" data-lang-mar="<?php echo htmlspecialchars($taluka['taluka_name'], ENT_QUOTES); ?>" data-lang-eng="<?php echo htmlspecialchars($taluka['taluka_name'], ENT_QUOTES); ?>">
