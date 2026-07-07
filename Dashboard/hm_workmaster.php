@@ -15,7 +15,7 @@ include '../include/dbConfig.php';
 
 // Fetch distinct work types for the filter
 $work_types = [];
-$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' ORDER BY work_type ASC");
+$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' AND is_active = 1 ORDER BY work_type ASC");
 if ($wt_query) {
     while($row = mysqli_fetch_assoc($wt_query)){
         $work_types[] = $row['work_type'];
@@ -33,7 +33,7 @@ $query = "
     FROM (
         SELECT MIN(id) as id 
         FROM talukas_school_data 
-        WHERE work_name IS NOT NULL AND work_name != '' 
+        WHERE work_name IS NOT NULL AND work_name != '' AND is_active = 1
         GROUP BY TRIM(work_name), TRIM(work_type)
     ) as unique_works
     JOIN talukas_school_data t ON t.id = unique_works.id
@@ -67,7 +67,7 @@ if ($result) {
         // Action buttons
         if ($_SESSION['role'] === 'HM') {
             $row['action_btns'] = '
-                <a href="hm_update_work_progress.php" class="btn btn-sm rounded-circle me-1" style="background: #f59e0b; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-pen-to-square"></i></a>
+                <a href="hm_update_work_progress.php?work_id='.$row['work_id'].'" class="btn btn-sm rounded-circle me-1" style="background: #f59e0b; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-pen-to-square"></i></a>
                 <button class="btn btn-sm rounded-circle" style="background: #ef4444; color: white; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;" onclick="deleteWork('.$row['work_id'].')"><i class="fa-solid fa-trash"></i></button>
             ';
         } else {
@@ -559,7 +559,7 @@ if ($result) {
     function deleteWork(workId) {
         Swal.fire({
             title: 'Are you sure?',
-            text: "You won't be able to revert this!",
+            text: "All associated stages progress and utilization records will be deleted! You won't be able to revert this!",
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#ef4444',
@@ -567,11 +567,50 @@ if ($result) {
             confirmButtonText: 'Yes, delete it!'
         }).then((result) => {
             if (result.isConfirmed) {
-                Swal.fire(
-                    'Deleted!',
-                    'Work record has been deleted.',
-                    'success'
-                );
+                Swal.fire({
+                    title: 'Deleting...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                fetch('api_delete_hm_work.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ work_id: workId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Deleted!',
+                            text: 'Work record has been deleted.',
+                            confirmButtonColor: '#3b82f6'
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message || 'Failed to delete work record.',
+                            confirmButtonColor: '#ef4444'
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting work:', error);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'A network error occurred.',
+                        confirmButtonColor: '#ef4444'
+                    });
+                });
             }
         });
     }

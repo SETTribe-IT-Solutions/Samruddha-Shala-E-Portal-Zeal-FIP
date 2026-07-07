@@ -28,7 +28,7 @@ $workSql = "
     FROM (
         SELECT MIN(id) as id 
         FROM talukas_school_data 
-        WHERE work_name IS NOT NULL AND work_name != '' 
+        WHERE work_name IS NOT NULL AND work_name != '' AND is_active = 1
         GROUP BY TRIM(work_name), TRIM(work_type)
     ) as unique_works
     JOIN talukas_school_data t ON t.id = unique_works.id
@@ -70,6 +70,7 @@ $recentUpdates = [];
 $updatesSql = "SELECT t.work_name, p.stage_name, p.progress_percentage, p.updated_date, p.live_image 
                FROM hm_work_progress p 
                LEFT JOIN talukas_school_data t ON p.work_id = t.id 
+               WHERE t.is_active = 1
                ORDER BY p.updated_date DESC LIMIT 2";
 $updatesResult = mysqli_query($conn, $updatesSql);
 if ($updatesResult) {

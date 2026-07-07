@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Fetch distinct work types
 $work_types = [];
-$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' ORDER BY work_type ASC");
+$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' AND is_active = 1 ORDER BY work_type ASC");
 if ($wt_query) {
     while($row = mysqli_fetch_assoc($wt_query)){
         $work_types[] = $row['work_type'];
@@ -98,7 +98,7 @@ if ($wt_query) {
 
 // Fetch works with their IDs and work_types for filtering
 $works = [];
-$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
+$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' AND is_active = 1 GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
 if ($wn_query) {
     while($row = mysqli_fetch_assoc($wn_query)){
         $works[] = $row;
@@ -903,6 +903,37 @@ if ($prog_query) {
             });
         }
     }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        <?php if(isset($_GET['work_id'])): ?>
+            var preSelectedWorkId = "<?php echo mysqli_real_escape_string($conn, $_GET['work_id']); ?>";
+            var nameSelect = document.getElementById('work_name');
+            var typeSelect = document.getElementById('work_type');
+            
+            for(var i = 0; i < nameSelect.options.length; i++) {
+                if(nameSelect.options[i].value == preSelectedWorkId) {
+                    var dataType = nameSelect.options[i].getAttribute('data-type');
+                    typeSelect.value = dataType;
+                    
+                    // Filter work names based on work type but without resetting nameSelect value
+                    var options = nameSelect.getElementsByTagName('option');
+                    for (var j = 0; j < options.length; j++) {
+                        var opt = options[j];
+                        if (opt.value === '') continue;
+                        if (dataType === '' || opt.getAttribute('data-type') === dataType) {
+                            opt.style.display = '';
+                        } else {
+                            opt.style.display = 'none';
+                        }
+                    }
+                    
+                    nameSelect.value = preSelectedWorkId;
+                    autofillStages();
+                    break;
+                }
+            }
+        <?php endif; ?>
+    });
 </script>
 </body>
 </html>

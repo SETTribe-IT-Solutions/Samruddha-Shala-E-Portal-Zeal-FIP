@@ -15,7 +15,7 @@ include '../include/dbConfig.php';
 
 // Fetch distinct work types from talukas_school_data as in hm_update_work_progress.php
 $work_types = [];
-$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' ORDER BY work_type ASC");
+$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' AND is_active = 1 ORDER BY work_type ASC");
 if ($wt_query) {
     while($row = mysqli_fetch_assoc($wt_query)){
         $work_types[] = $row['work_type'];
@@ -27,7 +27,7 @@ if(empty($work_types)) {
 
 // Fetch works with their IDs and work_types for filtering
 $works = [];
-$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
+$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' AND is_active = 1 GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
 if ($wn_query) {
     while($row = mysqli_fetch_assoc($wn_query)){
         $works[] = $row;
@@ -36,7 +36,7 @@ if ($wn_query) {
 
 // Fetch Fund Sources from talukas_school_data table
 $fund_sources = [];
-$fs_query = mysqli_query($conn, "SELECT DISTINCT TRIM(fund_source) as fund_source FROM talukas_school_data WHERE fund_source IS NOT NULL AND fund_source != '' ORDER BY fund_source ASC");
+$fs_query = mysqli_query($conn, "SELECT DISTINCT TRIM(fund_source) as fund_source FROM talukas_school_data WHERE fund_source IS NOT NULL AND fund_source != '' AND is_active = 1 ORDER BY fund_source ASC");
 if ($fs_query) {
     while($row = mysqli_fetch_assoc($fs_query)){
         $fund_sources[] = $row['fund_source'];
