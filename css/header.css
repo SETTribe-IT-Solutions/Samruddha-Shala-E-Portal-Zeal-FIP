@@ -103,3 +103,39 @@
         height:36px;
     }
 }
+
+@media(max-width:480px){
+    .site-banner {
+        padding: 6px 8px;
+        gap: 0.25rem;
+    }
+    .site-banner-title {
+        font-size: 0.95rem;
+    }
+    .site-banner-subtitle {
+        font-size: 0.65rem;
+    }
+    .site-logo-box {
+        width: 28px;
+        height: 28px;
+        padding: 2px;
+    }
+    .site-banner-left,
+    .site-banner-right {
+        width: 32px;
+    }
+}
+
+@media(max-width:360px){
+    .site-banner-title {
+        font-size: 0.85rem;
+    }
+    .site-logo-box {
+        width: 24px;
+        height: 24px;
+    }
+    .site-banner-left,
+    .site-banner-right {
+        width: 26px;
+    }
+}

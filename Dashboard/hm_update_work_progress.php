@@ -38,23 +38,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $base64_img = $_POST['live_image_base64'][$i] ?? '';
             
             if ($completed == 1 && !empty($base64_img)) {
-                $image_parts = explode(";base64,", $base64_img);
-                if (count($image_parts) == 2) {
-                    $image_type_aux = explode("image/", $image_parts[0]);
-                    $image_type = $image_type_aux[1] ?? 'jpeg';
-                    $image_base64 = base64_decode($image_parts[1]);
-                    
-                    $target_dir = "../uploads/progress/";
-                    if (!is_dir($target_dir)) {
-                        mkdir($target_dir, 0777, true);
+                $base64_array = explode("|||", $base64_img);
+                $uploaded_files = [];
+                
+                foreach ($base64_array as $single_base64) {
+                    if (empty($single_base64)) continue;
+                    $image_parts = explode(";base64,", $single_base64);
+                    if (count($image_parts) == 2) {
+                        $image_type_aux = explode("image/", $image_parts[0]);
+                        $image_type = $image_type_aux[1] ?? 'jpeg';
+                        $image_base64 = base64_decode($image_parts[1]);
+                        
+                        $target_dir = "../uploads/progress/";
+                        if (!is_dir($target_dir)) {
+                            mkdir($target_dir, 0777, true);
+                        }
+                        
+                        $file_name = "work_" . $work_id . "_stage_" . $stage_no . "_" . time() . "_" . uniqid() . "." . $image_type;
+                        $target_file = $target_dir . $file_name;
+                        
+                        if (file_put_contents($target_file, $image_base64)) {
+                            $uploaded_files[] = "uploads/progress/" . $file_name;
+                        }
                     }
-                    
-                    $file_name = "work_" . $work_id . "_stage_" . $stage_no . "_" . time() . "." . $image_type;
-                    $target_file = $target_dir . $file_name;
-                    
-                    if (file_put_contents($target_file, $image_base64)) {
-                        $image_path = "uploads/progress/" . $file_name;
-                    }
+                }
+                
+                if (!empty($uploaded_files)) {
+                    $image_path = implode(", ", $uploaded_files);
                 }
             }
 
@@ -292,17 +302,17 @@ if ($prog_query) {
                                             <input type="hidden" name="live_image_base64[0]" id="live_image_base64_0" value="">
                                             
                                             <!-- Actual File Inputs -->
-                                            <input type="file" id="gallery_input_0" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 0)">
+                                            <input type="file" id="gallery_input_0" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 0)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_0">
                                                 <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(0)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
                                                 <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_0').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
-                                            <div id="preview_container_0" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
-                                                <canvas id="canvas_0" style="width: 100%; display: block;"></canvas>
-                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(0)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            <div id="preview_container_0" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
+                                                <canvas id="canvas_0" style="display: none;"></canvas>
                                             </div>
+                                            <div id="image_gallery_0" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
                                             <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
@@ -332,17 +342,17 @@ if ($prog_query) {
                                             <input type="hidden" name="live_image_base64[1]" id="live_image_base64_1" value="">
                                             
                                             <!-- Actual File Inputs -->
-                                            <input type="file" id="gallery_input_1" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 1)">
+                                            <input type="file" id="gallery_input_1" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 1)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_1">
                                                 <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(1)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
                                                 <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_1').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
-                                            <div id="preview_container_1" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
-                                                <canvas id="canvas_1" style="width: 100%; display: block;"></canvas>
-                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(1)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            <div id="preview_container_1" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
+                                                <canvas id="canvas_1" style="display: none;"></canvas>
                                             </div>
+                                            <div id="image_gallery_1" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
                                             <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
@@ -372,17 +382,17 @@ if ($prog_query) {
                                             <input type="hidden" name="live_image_base64[2]" id="live_image_base64_2" value="">
                                             
                                             <!-- Actual File Inputs -->
-                                            <input type="file" id="gallery_input_2" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 2)">
+                                            <input type="file" id="gallery_input_2" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 2)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_2">
                                                 <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(2)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
                                                 <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_2').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
-                                            <div id="preview_container_2" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
-                                                <canvas id="canvas_2" style="width: 100%; display: block;"></canvas>
-                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(2)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            <div id="preview_container_2" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
+                                                <canvas id="canvas_2" style="display: none;"></canvas>
                                             </div>
+                                            <div id="image_gallery_2" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
                                             <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
@@ -412,17 +422,17 @@ if ($prog_query) {
                                             <input type="hidden" name="live_image_base64[3]" id="live_image_base64_3" value="">
                                             
                                             <!-- Actual File Inputs -->
-                                            <input type="file" id="gallery_input_3" accept="image/*" style="display: none;" onchange="handleImageSelection(event, 3)">
+                                            <input type="file" id="gallery_input_3" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 3)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_3">
                                                 <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(3)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
                                                 <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_3').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
-                                            <div id="preview_container_3" class="position-relative d-none" style="width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
-                                                <canvas id="canvas_3" style="width: 100%; display: block;"></canvas>
-                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(3)"><i class="fa-solid fa-rotate-right"></i></button>
+                                            <div id="preview_container_3" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
+                                                <canvas id="canvas_3" style="display: none;"></canvas>
                                             </div>
+                                            <div id="image_gallery_3" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
                                             <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
@@ -482,6 +492,45 @@ if ($prog_query) {
 
     const ceoDefinedStages = <?php echo json_encode($ceo_stages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
     const existingProgress = <?php echo json_encode($existing_progress, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
+    var stageImages = {
+        0: [],
+        1: [],
+        2: [],
+        3: []
+    };
+
+    function renderStageImages(index) {
+        var gallery = document.getElementById('image_gallery_' + index);
+        if (!gallery) return;
+        
+        gallery.innerHTML = '';
+        
+        stageImages[index].forEach((imgData, imgIdx) => {
+            var item = document.createElement('div');
+            item.className = 'position-relative d-inline-block border rounded overflow-hidden';
+            item.style.width = '80px';
+            item.style.height = '80px';
+            item.style.boxShadow = '0 2px 5px rgba(0,0,0,0.1)';
+            
+            item.innerHTML = `
+                <img src="${imgData}" style="width: 100%; height: 100%; object-fit: cover;">
+                <button type="button" class="btn btn-danger btn-xs position-absolute top-0 end-0 p-0 d-flex justify-content-center align-items-center" 
+                        style="width: 20px; height: 20px; border-radius: 50%; margin: 2px; font-size: 10px; line-height: 1;" 
+                        onclick="removeStageImage(${index}, ${imgIdx})">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            `;
+            gallery.appendChild(item);
+        });
+        
+        document.getElementById('live_image_base64_' + index).value = stageImages[index].join('|||');
+    }
+
+    function removeStageImage(index, imgIdx) {
+        stageImages[index].splice(imgIdx, 1);
+        renderStageImages(index);
+    }
 
     function validateForm(event) {
         var isValid = true;
@@ -674,25 +723,31 @@ if ($prog_query) {
     // --- End Webcam Capture Logic ---
 
     function handleImageSelection(event, index) {
-        var file = event.target.files[0];
-        if (!file) return;
+        var files = event.target.files;
+        if (!files || files.length === 0) return;
         
         // Ask for geolocation
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 function(position) {
-                    processImage(file, index, position.coords.latitude, position.coords.longitude);
+                    for (let i = 0; i < files.length; i++) {
+                        processImage(files[i], index, position.coords.latitude, position.coords.longitude);
+                    }
                 },
                 function(error) {
                     console.log("Geolocation error:", error);
-                    // Proceed without location if denied
-                    processImage(file, index, null, null);
+                    for (let i = 0; i < files.length; i++) {
+                        processImage(files[i], index, null, null);
+                    }
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         } else {
-            processImage(file, index, null, null);
+            for (let i = 0; i < files.length; i++) {
+                processImage(files[i], index, null, null);
+            }
         }
+        event.target.value = '';
     }
 
     function processImage(file, index, lat, lng) {
@@ -731,11 +786,8 @@ if ($prog_query) {
                 
                 // Save to base64 input
                 var base64Data = canvas.toDataURL('image/jpeg', 0.8);
-                document.getElementById('live_image_base64_' + index).value = base64Data;
-                
-                // UI changes
-                document.getElementById('btn_group_' + index).classList.add('d-none');
-                document.getElementById('preview_container_' + index).classList.remove('d-none');
+                stageImages[index].push(base64Data);
+                renderStageImages(index);
             };
             img.src = e.target.result;
         };
@@ -743,11 +795,9 @@ if ($prog_query) {
     }
     
     function retakePhoto(index) {
-        document.getElementById('live_image_base64_' + index).value = '';
+        stageImages[index] = [];
+        renderStageImages(index);
         document.getElementById('gallery_input_' + index).value = '';
-        
-        document.getElementById('preview_container_' + index).classList.add('d-none');
-        document.getElementById('btn_group_' + index).classList.remove('d-none');
     }
 
     function autofillStages() {
@@ -764,6 +814,10 @@ if ($prog_query) {
             var extraFields = document.getElementById('extra_fields_' + i);
             var btnGroup = document.getElementById('btn_group_' + i);
             var previewContainer = document.getElementById('preview_container_' + i);
+            var gallery = document.getElementById('image_gallery_' + i);
+            
+            stageImages[i] = [];
+            if (gallery) gallery.innerHTML = '';
             
             if (stageInput) { stageInput.value = ''; stageInput.readOnly = false; }
             if (percentInput) { percentInput.value = ''; percentInput.readOnly = false; }
@@ -774,7 +828,7 @@ if ($prog_query) {
             if (btnGroup) { btnGroup.classList.remove('d-none'); }
             if (previewContainer) {
                 previewContainer.classList.add('d-none');
-                previewContainer.innerHTML = '<canvas id="canvas_' + i + '" style="width: 100%; display: block;"></canvas><button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="retakePhoto(' + i + ')"><i class="fa-solid fa-rotate-right"></i></button>';
+                previewContainer.innerHTML = '<canvas id="canvas_' + i + '" style="display: none;"></canvas>';
             }
             if (row) row.classList.remove('d-none'); // show by default
         }
@@ -813,6 +867,9 @@ if ($prog_query) {
                             
                             var btnGroup = document.getElementById('btn_group_' + i);
                             if (btnGroup) btnGroup.classList.add('d-none');
+                            
+                            var gallery = document.getElementById('image_gallery_' + i);
+                            if (gallery) gallery.innerHTML = '';
                             
                             var previewContainer = document.getElementById('preview_container_' + i);
                             if (previewContainer) {

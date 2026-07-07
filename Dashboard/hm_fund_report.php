@@ -6,55 +6,102 @@ if(empty($_SESSION['user_id']) || empty($_SESSION['username'])){
     exit();
 }
 
-if($_SESSION['role'] != 'HM'){
+if($_SESSION['role'] != 'HM' && $_SESSION['role'] != 'CEO' && $_SESSION['role'] != 'SACHIV'){
     header("Location: ../login.php");
     exit();
 }
 
 include '../include/dbConfig.php';
 
-// Fetch data from hm_fund_details
-$hm_id = $_SESSION['user_id'];
-$query = "SELECT 
-            work_name, 
-            MAX(work_type) as work_type, 
-            MAX(fund_source) as fund_source, 
-            MAX(sanctioned_amount) as approved_amount, 
-            MAX(remarks) as remarks,
-            SUM(amount_spent) as total_spent 
-          FROM hm_fund_details 
-          WHERE hm_id = ? 
-          GROUP BY work_name";
+$is_ceo = ($_SESSION['role'] === 'CEO' || $_SESSION['role'] === 'SACHIV');
 
-$stmt = $conn->prepare($query);
-if($stmt) {
-    $stmt->bind_param("i", $hm_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    $funds = [];
-    while ($row = $result->fetch_assoc()) {
-        $row['remaining_amount'] = $row['approved_amount'] - $row['total_spent'];
-        $funds[] = $row;
+if ($is_ceo) {
+    $query = "SELECT 
+                MAX(f.id) as fund_id,
+                f.work_name, 
+                f.hm_id,
+                MAX(f.work_type) as work_type, 
+                MAX(f.fund_source) as fund_source, 
+                MAX(f.sanctioned_amount) as approved_amount, 
+                MAX(f.remarks) as remarks,
+                SUM(f.amount_spent) as total_spent,
+                MAX(u.name) as hm_name
+              FROM hm_fund_details f
+              LEFT JOIN users u ON f.hm_id = u.id
+              GROUP BY f.hm_id, f.work_name";
+    $stmt = $conn->prepare($query);
+    if($stmt) {
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $funds = [];
+        while ($row = $result->fetch_assoc()) {
+            $row['remaining_amount'] = $row['approved_amount'] - $row['total_spent'];
+            $funds[] = $row;
+        }
+        usort($funds, function($a, $b) {
+            return (int)$b['fund_id'] - (int)$a['fund_id'];
+        });
+        $stmt->close();
+    } else {
+        $funds = [];
     }
-    $stmt->close();
+
+    $raw_query = "SELECT * FROM hm_fund_details";
+    $stmt2 = $conn->prepare($raw_query);
+    $all_expenses = [];
+    if($stmt2) {
+        $stmt2->execute();
+        $raw_result = $stmt2->get_result();
+        while($r = $raw_result->fetch_assoc()) {
+            $all_expenses[] = $r;
+        }
+        $stmt2->close();
+    }
 } else {
-    // If the table doesn't exist yet, we just start with an empty array
-    $funds = [];
-}
-
-// Fetch raw expenses for the view modal
-$raw_query = "SELECT * FROM hm_fund_details WHERE hm_id = ?";
-$stmt2 = $conn->prepare($raw_query);
-$all_expenses = [];
-if($stmt2) {
-    $stmt2->bind_param("i", $hm_id);
-    $stmt2->execute();
-    $raw_result = $stmt2->get_result();
-    while($r = $raw_result->fetch_assoc()) {
-        $all_expenses[] = $r;
+    $hm_id = $_SESSION['user_id'];
+    $query = "SELECT 
+                MAX(id) as fund_id,
+                work_name, 
+                hm_id,
+                MAX(work_type) as work_type, 
+                MAX(fund_source) as fund_source, 
+                MAX(sanctioned_amount) as approved_amount, 
+                MAX(remarks) as remarks,
+                SUM(amount_spent) as total_spent 
+              FROM hm_fund_details 
+              WHERE hm_id = ? 
+              GROUP BY work_name";
+    $stmt = $conn->prepare($query);
+    if($stmt) {
+        $stmt->bind_param("i", $hm_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $funds = [];
+        while ($row = $result->fetch_assoc()) {
+            $row['remaining_amount'] = $row['approved_amount'] - $row['total_spent'];
+            $row['hm_name'] = $_SESSION['username'];
+            $funds[] = $row;
+        }
+        usort($funds, function($a, $b) {
+            return (int)$b['fund_id'] - (int)$a['fund_id'];
+        });
+        $stmt->close();
+    } else {
+        $funds = [];
     }
-    $stmt2->close();
+
+    $raw_query = "SELECT * FROM hm_fund_details WHERE hm_id = ?";
+    $stmt2 = $conn->prepare($raw_query);
+    $all_expenses = [];
+    if($stmt2) {
+        $stmt2->bind_param("i", $hm_id);
+        $stmt2->execute();
+        $raw_result = $stmt2->get_result();
+        while($r = $raw_result->fetch_assoc()) {
+            $all_expenses[] = $r;
+        }
+        $stmt2->close();
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -117,6 +164,9 @@ if($stmt2) {
                                 <thead>
                                     <tr>
                                         <th>Sr. No.</th>
+                                        <?php if($is_ceo): ?>
+                                            <th>HM / School</th>
+                                        <?php endif; ?>
                                         <th>Work Type</th>
                                         <th>Fund Source</th>
                                         <th>Work Name</th>
@@ -130,10 +180,13 @@ if($stmt2) {
                                 <tbody>
                                     <?php 
                                     $sr = 1;
-                                    foreach($funds as $f): 
+                                    foreach($funds as $index => $f): 
                                     ?>
                                     <tr>
                                         <td><?php echo $sr++; ?></td>
+                                        <?php if($is_ceo): ?>
+                                            <td><?php echo htmlspecialchars($f['hm_name'] ?? 'N/A'); ?></td>
+                                        <?php endif; ?>
                                         <td><?php echo htmlspecialchars($f['work_type']); ?></td>
                                         <td><?php echo htmlspecialchars($f['fund_source']); ?></td>
                                         <td><?php echo htmlspecialchars($f['work_name']); ?></td>
@@ -142,7 +195,7 @@ if($stmt2) {
                                         <td style="color: #0d6efd; font-weight: 600;"><?php echo number_format($f['remaining_amount'], 2); ?></td>
                                         <td><?php echo htmlspecialchars($f['remarks']); ?></td>
                                         <td>
-                                            <button class="btn-view" onclick="viewDetails('<?php echo htmlspecialchars(addslashes($f['work_name'])); ?>')">
+                                            <button class="btn-view" onclick="viewDetails(<?php echo $index; ?>)">
                                                 <i class="fa-solid fa-eye me-1"></i> View
                                             </button>
                                         </td>
@@ -252,7 +305,7 @@ if($stmt2) {
                     className: 'btn-export',
                     title: 'Fund Report',
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6, 7] // Exclude Action column
+                        columns: <?php echo $is_ceo ? '[0, 1, 2, 3, 4, 5, 6, 7, 8]' : '[0, 1, 2, 3, 4, 5, 6, 7]'; ?> // Exclude Action column
                     }
                 }
             ],
@@ -268,9 +321,9 @@ if($stmt2) {
         $('.dt-buttons').removeClass('btn-group');
     });
 
-    function viewDetails(workName) {
+    function viewDetails(index) {
         // Find aggregate data
-        const agg = aggregatedFunds.find(f => f.work_name === workName);
+        const agg = aggregatedFunds[index];
         if (!agg) return;
 
         $('#modal-work-name').text(agg.work_name);
@@ -280,8 +333,8 @@ if($stmt2) {
         $('#modal-total-spent').text('₹' + parseFloat(agg.total_spent).toLocaleString('en-IN', {minimumFractionDigits: 2}));
         $('#modal-remaining-amount').text('₹' + parseFloat(agg.remaining_amount).toLocaleString('en-IN', {minimumFractionDigits: 2}));
 
-        // Filter expenses for this work_name
-        const expenses = allExpenses.filter(e => e.work_name === workName);
+        // Filter expenses for this work_name and hm_id
+        const expenses = allExpenses.filter(e => e.work_name === agg.work_name && e.hm_id == agg.hm_id);
         let tbodyHtml = '';
         let count = 1;
         expenses.forEach(e => {
