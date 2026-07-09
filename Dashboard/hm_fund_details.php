@@ -64,7 +64,7 @@ if ($fs_query) {
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=2.0.3" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.1.0" rel="stylesheet">
 
     <style>
         .page-title-line {
@@ -201,92 +201,96 @@ if ($fs_query) {
         </div>
         
         <div class="hm-main-content">
-            <!-- Header Top Bar (Navbar) -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0 d-lg-none">
-                <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
-                    <div class="d-flex align-items-center flex-grow-1 overflow-hidden">
-                        <!-- Mobile Sidebar Toggle -->
-                        <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="sidebarCollapse" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
-                            <i class="fa-solid fa-bars fs-6"></i>
-                        </button>
-                    </div>
+            <!-- Header Top Bar (Page Title Banner) -->
+            <div class="page-title-banner m-3">
+                <div class="d-flex align-items-center">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-menu d-lg-none me-3" type="button" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h4 class="mb-0 fw-bold" data-i18n="fdTitle">Fund Details</h4>
                 </div>
-            </nav>
+                
+                <div class="hm-lang-switch-wrapper">
+                    <span class="lang-label eng-label active">EN</span>
+                    <label class="hm-switch">
+                        <input type="checkbox" id="hmLangToggle" onchange="window.switchLanguage(this.checked ? 'mar' : 'eng')">
+                        <span class="hm-slider"></span>
+                    </label>
+                    <span class="lang-label mar-label">मराठी</span>
+                </div>
+            </div>
 
             <div class="container-fluid p-0 flex-grow-1 d-flex flex-column" style="overflow-y: auto;">
                 
                 <div class="pt-1 pb-4 px-4 flex-grow-1 d-flex flex-column">
                     
                     <div class="hm-card p-4" style="width: 100%; border-radius: 20px;">
-                        <!-- Title -->
-                        <div class="text-center">
-                            <h2 class="page-title-line">Fund Details</h2>
-                        </div>
 
                         <!-- Fund Availability & Work Information -->
                         <form method="POST" action="hm_fund_details_db.php">
                         <div class="section-card mt-3">
-                            <div class="section-title">Fund Availability & Work Information</div>
+                            <div class="section-title" data-i18n="fdHeader">Fund Availability & Work Information</div>
                             
                             <div class="row g-4">
                                 <div class="col-md-6">
-                                    <label class="form-label required">Work Type</label>
+                                    <label class="form-label required" data-i18n="fdWorkType">Work Type</label>
                                     <select class="form-select" id="work_type" name="work_type" onchange="filterWorkNames()">
-                                        <option value="">Select</option>
+                                        <option value="" data-i18n="fdSelect">Select</option>
                                         <?php foreach($work_types as $wt): ?>
                                             <option value="<?php echo htmlspecialchars($wt); ?>"><?php echo htmlspecialchars($wt); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label required">Work Name</label>
+                                    <label class="form-label required" data-i18n="fdWorkName">Work Name</label>
                                     <select class="form-select" id="work_name" name="work_name">
-                                        <option value="">Select</option>
+                                        <option value="" data-i18n="fdSelect">Select</option>
                                         <?php foreach($works as $work): ?>
                                             <option value="<?php echo htmlspecialchars($work['work_name']); ?>" data-type="<?php echo htmlspecialchars($work['work_type']); ?>"><?php echo htmlspecialchars($work['work_name']); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label required">Approved Amount</label>
-                                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control" name="approved_amount" id="approved_amount" placeholder="Enter Approved Amount" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateSummary();">
+                                    <label class="form-label required" data-i18n="fdApprovedAmount">Approved Amount</label>
+                                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control" name="approved_amount" id="approved_amount" placeholder="Enter Approved Amount" data-i18n="fdApprovedAmount" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateSummary();">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label required">Fund Source</label>
+                                    <label class="form-label required" data-i18n="fdFundSource">Fund Source</label>
                                     <select class="form-select" name="fund_source">
-                                        <option value="">Select</option>
+                                        <option value="" data-i18n="fdSelect">Select</option>
                                         <?php foreach($fund_sources as $fs): ?>
                                             <option value="<?php echo htmlspecialchars($fs); ?>"><?php echo htmlspecialchars($fs); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-12">
-                                    <label class="form-label">Remarks (Optional)</label>
-                                    <textarea class="form-control" name="initial_remark" rows="2" placeholder="Enter Remarks (Optional)"></textarea>
+                                    <label class="form-label" data-i18n="fdRemarks">Remarks (Optional)</label>
+                                    <textarea class="form-control" name="initial_remark" rows="2" placeholder="Enter Remarks (Optional)" data-i18n="fdRemarks"></textarea>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Actual Expenditure Details -->
                         <div class="section-card">
-                            <div class="section-title">Actual Expenditure Details</div>
+                            <div class="section-title" data-i18n="fdExpenditureDetails">Actual Expenditure Details</div>
                             
                             <div class="row g-4 mb-4">
                                 <div class="col-md-4">
                                     <div class="summary-card purple-border">
-                                        <div class="summary-label">TOTAL APPROVED AMOUNT</div>
+                                        <div class="summary-label" data-i18n="fdTotalApproved">TOTAL APPROVED AMOUNT</div>
                                         <div class="summary-value" id="summary_approved">₹0</div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="summary-card orange-border">
-                                        <div class="summary-label">AMOUNT SPENT</div>
+                                        <div class="summary-label" data-i18n="fdAmountSpent">AMOUNT SPENT</div>
                                         <div class="summary-value" style="color: #f97316;" id="summary_spent">₹0</div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
                                     <div class="summary-card green-border">
-                                        <div class="summary-label">REMAINING AMOUNT (TOTAL - SPENT)</div>
+                                        <div class="summary-label" data-i18n="fdRemainingAmount">REMAINING AMOUNT (TOTAL - SPENT)</div>
                                         <div class="summary-value" style="color: #22c55e;" id="summary_remaining">₹0</div>
                                     </div>
                                 </div>
@@ -295,16 +299,16 @@ if ($fs_query) {
                             <div id="utilization-stages-container">
                                 <div class="row g-3 align-items-end utilization-stage mb-3">
                                     <div class="col-md-3">
-                                        <label class="form-label required">Amount Spent</label>
-                                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control amount-spent-input" name="amount_spent[]" placeholder="Enter Amount Spent" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateSummary();">
+                                        <label class="form-label required" data-i18n="fdSpentHeader">Amount Spent</label>
+                                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control amount-spent-input" name="amount_spent[]" placeholder="Enter Amount Spent" data-i18n="fdSpentHeader" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateSummary();">
                                     </div>
                                     <div class="col-md-3">
-                                        <label class="form-label required">Date</label>
+                                        <label class="form-label required" data-i18n="fdDateHeader">Date</label>
                                         <input type="date" class="form-control" name="utilization_date[]">
                                     </div>
                                     <div class="col-md-4">
-                                        <label class="form-label">Remarks</label>
-                                        <input type="text" class="form-control" name="utilization_remark[]" placeholder="Remarks">
+                                        <label class="form-label" data-i18n="fdRemarksHeader">Remarks</label>
+                                        <input type="text" class="form-control" name="utilization_remark[]" placeholder="Remarks" data-i18n="fdRemarksHeader">
                                     </div>
                                     <div class="col-md-2 d-flex justify-content-center pb-1 gap-2">
                                         <button type="button" class="btn-add-circle" onclick="addStage()"><i class="fas fa-plus"></i></button>
@@ -315,7 +319,7 @@ if ($fs_query) {
                         </div>
 
                         <div class="text-center mt-4 mb-2">
-                            <button type="submit" name="save" class="btn btn-save">Save</button>
+                            <button type="submit" name="save" class="btn btn-save" data-i18n="btnSave">Save</button>
                         </div>
                         </form>
                         
@@ -362,18 +366,22 @@ if ($fs_query) {
     }
 
     function addStage() {
+        const lang = localStorage.getItem('hmLang') || 'eng';
+        const spentPlaceholder = lang === 'mar' ? 'खर्च झालेली रक्कम प्रविष्ट करा' : 'Enter Amount Spent';
+        const remarkPlaceholder = lang === 'mar' ? 'शेरा / तपशील' : 'Remarks';
+
         const container = document.getElementById('utilization-stages-container');
         const newStage = document.createElement('div');
         newStage.className = 'row g-3 align-items-end utilization-stage mb-3';
         newStage.innerHTML = `
             <div class="col-md-3">
-                <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control amount-spent-input" name="amount_spent[]" placeholder="Enter Amount Spent" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateSummary();">
+                <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control amount-spent-input" name="amount_spent[]" placeholder="${spentPlaceholder}" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateSummary();">
             </div>
             <div class="col-md-3">
                 <input type="date" class="form-control" name="utilization_date[]">
             </div>
             <div class="col-md-4">
-                <input type="text" class="form-control" name="utilization_remark[]" placeholder="Remarks">
+                <input type="text" class="form-control" name="utilization_remark[]" placeholder="${remarkPlaceholder}">
             </div>
             <div class="col-md-2 d-flex justify-content-center pb-1 gap-2">
                 <button type="button" class="btn-add-circle" onclick="addStage()"><i class="fas fa-plus"></i></button>
@@ -399,6 +407,7 @@ if ($fs_query) {
     function updateSummary() {
         const approvedAmountInput = document.getElementById('approved_amount').value;
         const approvedAmount = parseFloat(approvedAmountInput) || 0;
+        const lang = localStorage.getItem('hmLang') || 'eng';
 
         let totalSpent = 0;
         const spentInputs = document.querySelectorAll('.amount-spent-input');
@@ -411,8 +420,8 @@ if ($fs_query) {
 
         if (totalSpent > approvedAmount) {
             Swal.fire({
-                title: 'Limit Exceeded!',
-                text: 'Total spent amount cannot exceed the approved amount.',
+                title: lang === 'mar' ? 'मर्यादा ओलांडली!' : 'Limit Exceeded!',
+                text: lang === 'mar' ? 'एकूण खर्च झालेली रक्कम मंजूर रकमेपेक्षा जास्त असू शकत नाही.' : 'Total spent amount cannot exceed the approved amount.',
                 icon: 'error',
                 confirmButtonColor: '#6a1b9a'
             });
@@ -442,9 +451,10 @@ if ($fs_query) {
 <?php if(isset($_GET['status']) && $_GET['status'] == 'success'): ?>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
+        const lang = localStorage.getItem('hmLang') || 'eng';
         Swal.fire({
-            title: 'Success!',
-            text: 'Fund details have been successfully submitted.',
+            title: lang === 'mar' ? 'यशस्वी!' : 'Success!',
+            text: lang === 'mar' ? 'निधीचा तपशील यशस्वीरित्या सबमिट करण्यात आला आहे.' : 'Fund details have been successfully submitted.',
             icon: 'success',
             confirmButtonColor: '#6a1b9a'
         }).then(() => {
