@@ -2,7 +2,7 @@
 session_start();
 include '../include/dbConfig.php';
 
-if (!isset($_SESSION['user_id']) || ($_SESSION['role'] != 'HM' && $_SESSION['role'] != 'CEO')) {
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'], ['HM', 'CEO', 'SACHIV'])) {
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
     exit();
 }

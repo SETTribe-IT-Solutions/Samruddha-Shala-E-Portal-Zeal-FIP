@@ -75,12 +75,12 @@ if ($current_dir === 'Dashboard') {
 
 <?php } elseif($role == 'HM') { ?>
 
-    <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
-    <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
-    <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> HM Work Master</a></li>
-    <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
-    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
-    <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+    <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> <span data-i18n="sideHmDashboard">Dashboard</span></a></li>
+    <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> <span data-i18n="sideHmStageProgress">Stage Progress Update</span></a></li>
+    <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> <span data-i18n="sideHmWorkMaster">HM Work Master</span></a></li>
+    <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> <span data-i18n="sideHmFundDetails">Fund Details</span></a></li>
+    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> <span data-i18n="sideHmFundReport">Fund Report</span></a></li>
+    <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> <span data-i18n="sideHmNotifications">Notifications</span></a></li>
 
 <?php } ?>
 
@@ -98,13 +98,16 @@ if ($current_dir === 'Dashboard') {
         
         <div class="logout-wrapper w-100 p-0 m-0">
             <a href="#" class="logout-btn" onclick="confirmLogout(event)">
-                <i class="fas fa-sign-out-alt me-2"></i> Logout
+                <i class="fas fa-sign-out-alt me-2"></i> <span data-i18n="sideLogout">Logout</span>
             </a>
         </div>
     </div>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'HM'): ?>
+<script src="<?php echo $root_prefix; ?>js/hm_translation.js"></script>
+<?php endif; ?>
 
 <script>
 function toggleSidebar() {
@@ -116,13 +119,14 @@ function toggleSidebar() {
 
 function confirmLogout(event) {
     event.preventDefault();
+    const lang = localStorage.getItem('hmLang') || 'eng';
 
     Swal.fire({
-        title: 'Do you want to logout?',
+        title: lang === 'mar' ? 'तुम्हाला बाहेर पडायचे आहे का?' : 'Do you want to logout?',
         icon: 'question',
         showCancelButton: true,
-        confirmButtonText: 'Yes',
-        cancelButtonText: 'No',
+        confirmButtonText: lang === 'mar' ? 'होय' : 'Yes',
+        cancelButtonText: lang === 'mar' ? 'नाही' : 'No',
         confirmButtonColor: '#28a745',
         cancelButtonColor: '#dc3545'
     }).then((result) => {
@@ -236,3 +240,54 @@ function showMaintenanceModal(event) {
     });
 }
 </script>
+
+<!-- Google Translate Widget (Hidden) for Sitewide Translation -->
+<style>
+    body { top: 0 !important; }
+    .skiptranslate iframe, .skiptranslate { display: none !important; }
+    #goog-gt-tt { display: none !important; }
+</style>
+<div id="google_translate_element" style="display:none;"></div>
+<script type="text/javascript">
+function googleTranslateElementInit() {
+    new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'mr,en', autoDisplay: false}, 'google_translate_element');
+    
+    // Check initial state after widget load
+    setTimeout(function() {
+        const currentLang = localStorage.getItem('site_lang') || 'en';
+        if(currentLang === 'mr') {
+            doGTranslate('en|mr');
+        } else if (currentLang === 'en' && document.cookie.indexOf('googtrans=/en/mr') !== -1) {
+            doGTranslate('mr|en');
+        }
+    }, 1000);
+}
+
+function doGTranslate(lang_pair) {
+    if(lang_pair.value) lang_pair = lang_pair.value;
+    if(lang_pair == '') return;
+    var lang = lang_pair.split('|')[1];
+    var teCombo;
+    var sel = document.getElementsByTagName('select');
+    for(var i=0; i<sel.length; i++) {
+        if(sel[i].className.indexOf('goog-te-combo') != -1) {
+            teCombo = sel[i];
+            break;
+        }
+    }
+    if(document.getElementById('google_translate_element') == null || document.getElementById('google_translate_element').innerHTML.length == 0 || typeof teCombo === 'undefined' || teCombo.innerHTML.length == 0) {
+        setTimeout(function(){ doGTranslate(lang_pair) }, 500);
+    } else {
+        teCombo.value = lang;
+        if(document.createEvent) {
+            var e = document.createEvent('HTMLEvents');
+            e.initEvent('change', true, true);
+            teCombo.dispatchEvent(e);
+        } else {
+            var e = document.createEventObject();
+            teCombo.fireEvent('onchange', e);
+        }
+    }
+}
+</script>
+<script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>

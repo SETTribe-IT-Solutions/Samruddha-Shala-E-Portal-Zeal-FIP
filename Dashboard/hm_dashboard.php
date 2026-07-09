@@ -107,7 +107,7 @@ if ($notifResult) {
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=2.0.4" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.1.3" rel="stylesheet">
 
     <!-- Chart JS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -160,18 +160,25 @@ if ($notifResult) {
         </div>
         
         <div class="hm-main-content-scrollable hm-main-content">
-            <!-- Header Top Bar (Navbar) -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0">
-                <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
-                    <div class="d-flex align-items-center flex-grow-1 overflow-hidden">
-                        <!-- Mobile Sidebar Toggle -->
-                        <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="sidebarCollapse" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
-                            <i class="fa-solid fa-bars fs-6"></i>
-                        </button>
-                        <h4 class="fw-bold mb-0 text-dark">Dashboard</h4>
-                    </div>
+            <!-- Header Top Bar (Page Title Banner) -->
+            <div class="page-title-banner">
+                <div class="d-flex align-items-center">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-menu d-lg-none me-3" type="button" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h4 class="mb-0 fw-bold" data-i18n="dbTitle">Dashboard</h4>
                 </div>
-            </nav>
+                
+                <div class="hm-lang-switch-wrapper">
+                    <span class="lang-label eng-label active">EN</span>
+                    <label class="hm-switch">
+                        <input type="checkbox" id="hmLangToggle" onchange="window.switchLanguage(this.checked ? 'mar' : 'eng')">
+                        <span class="hm-slider"></span>
+                    </label>
+                    <span class="lang-label mar-label">मराठी</span>
+                </div>
+            </div>
 
             <div class="container-fluid p-0 flex-grow-1">
                 <!-- KPI Cards Row -->
@@ -183,7 +190,7 @@ if ($notifResult) {
                             <i class="fa-solid fa-layer-group"></i>
                         </div>
                         <div class="kpi-details">
-                            <h6>Total Works</h6>
+                            <h6 data-i18n="dbTotalWorks">Total Works</h6>
                             <h2><?php echo $totalWorks; ?></h2>
                         </div>
                     </div>
@@ -195,7 +202,7 @@ if ($notifResult) {
                             <i class="fa-solid fa-circle-check"></i>
                         </div>
                         <div class="kpi-details">
-                            <h6>Completed Works</h6>
+                            <h6 data-i18n="dbCompletedWorks">Completed Works</h6>
                             <h2><?php echo $completedWorks; ?></h2>
                         </div>
                     </div>
@@ -207,7 +214,7 @@ if ($notifResult) {
                             <i class="fa-solid fa-clock"></i>
                         </div>
                         <div class="kpi-details">
-                            <h6>In Progress Works</h6>
+                            <h6 data-i18n="dbInProgressWorks">In Progress Works</h6>
                             <h2><?php echo $inProgressWorks; ?></h2>
                         </div>
                     </div>
@@ -219,7 +226,7 @@ if ($notifResult) {
                             <i class="fa-solid fa-triangle-exclamation"></i>
                         </div>
                         <div class="kpi-details">
-                            <h6>Pending Works</h6>
+                            <h6 data-i18n="dbPendingWorks">Pending Works</h6>
                             <h2><?php echo $pendingWorks; ?></h2>
                         </div>
                     </div>
@@ -230,13 +237,13 @@ if ($notifResult) {
             <div class="row g-4 mb-4 align-items-stretch">
                 <div class="col-md-6 d-flex">
                     <div class="hm-card w-100 d-flex flex-column">
-                        <h5 class="hm-card-title">Completion Progress</h5>
+                        <h5 class="hm-card-title" data-i18n="dbCompletionProgress">Completion Progress</h5>
                         <div class="chart-container d-flex justify-content-center align-items-center">
                             <div style="width: 220px; position: relative;">
                                 <canvas id="donutChart"></canvas>
                                 <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
                                     <h2 class="fw-bold mb-0" style="font-size: 32px;"><?php echo $completionPercent; ?>%</h2>
-                                    <small class="text-muted">Completed</small>
+                                    <small class="text-muted" data-i18n="dbCompletedText">Completed</small>
                                 </div>
                             </div>
                         </div>
@@ -244,10 +251,10 @@ if ($notifResult) {
                 </div>
                 <div class="col-md-6 d-flex">
                     <div class="hm-card w-100 d-flex flex-column">
-                        <h5 class="hm-card-title"><i class="fa-solid fa-chart-simple text-primary me-2"></i> Funds Overview (Fund)</h5>
+                        <h5 class="hm-card-title"><i class="fa-solid fa-chart-simple text-primary me-2"></i> <span data-i18n="dbFundsOverview">Funds Overview (Fund)</span></h5>
                         <div class="d-flex justify-content-center mb-3 gap-4" style="font-size: 13px;">
-                            <div><span style="display:inline-block; width:12px; height:12px; background:#3b82f6; border-radius:50%; margin-right:6px;"></span>Total Sanctioned</div>
-                            <div><span style="display:inline-block; width:12px; height:12px; background:#22c55e; border-radius:50%; margin-right:6px;"></span>Total Remaining</div>
+                            <div><span style="display:inline-block; width:12px; height:12px; background:#3b82f6; border-radius:50%; margin-right:6px;"></span><span data-i18n="dbTotalSanctioned">Total Sanctioned</span></div>
+                            <div><span style="display:inline-block; width:12px; height:12px; background:#22c55e; border-radius:50%; margin-right:6px;"></span><span data-i18n="dbTotalRemaining">Total Remaining</span></div>
                         </div>
                         <div class="chart-container">
                             <canvas id="barChart"></canvas>
@@ -255,18 +262,18 @@ if ($notifResult) {
                     </div>
                 </div>
             </div>
-
+ 
             <!-- Lists Row -->
             <div class="row g-4 mb-4 align-items-stretch">
                 <div class="col-md-6 d-flex">
                     <div class="hm-card w-100 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-4">
-                            <h5 class="hm-card-title mb-0"><i class="fa-solid fa-clock-rotate-left me-2" style="color: #6420a5;"></i> Recent Updates</h5>
-                            <a href="hm_update_work_progress.php" class="view-all-link">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                            <h5 class="hm-card-title mb-0"><i class="fa-solid fa-clock-rotate-left me-2" style="color: #6420a5;"></i> <span data-i18n="dbRecentUpdates">Recent Updates</span></h5>
+                            <a href="hm_update_work_progress.php" class="view-all-link" data-i18n="lblViewAll">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
                         </div>
                         <div class="update-list">
                             <?php if (empty($recentUpdates)): ?>
-                                <p class="text-muted">No recent updates found.</p>
+                                <p class="text-muted" data-i18n="dbNoRecentUpdates">No recent updates found.</p>
                             <?php else: ?>
                                 <?php foreach($recentUpdates as $index => $update): ?>
                                     <div class="update-item">
@@ -279,7 +286,7 @@ if ($notifResult) {
                                         </div>
                                         <div class="update-meta">
                                             <span class="date mb-2"><?php echo date('n/j/Y', strtotime($update['updated_date'])); ?></span>
-                                            <a href="#" class="view-link" onclick="event.preventDefault(); viewUpdateDetails(<?php echo $index; ?>);">View <i class="fa-solid fa-arrow-right"></i></a>
+                                            <a href="#" class="view-link" onclick="event.preventDefault(); viewUpdateDetails(<?php echo $index; ?>);" data-i18n="btnView">View <i class="fa-solid fa-arrow-right"></i></a>
                                         </div>
                                     </div>
                                 <?php endforeach; ?>
@@ -290,12 +297,12 @@ if ($notifResult) {
                 <div class="col-md-6 d-flex">
                     <div class="hm-card w-100 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-4">
-                            <h5 class="hm-card-title mb-0"><i class="fa-solid fa-bell me-2" style="color: #efbc4d;"></i> Notifications</h5>
-                            <a href="hm_notification.php" class="view-all-link">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                            <h5 class="hm-card-title mb-0"><i class="fa-solid fa-bell me-2" style="color: #efbc4d;"></i> <span data-i18n="dbNotifications">Notifications</span></h5>
+                            <a href="hm_notification.php" class="view-all-link" data-i18n="lblViewAll">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
                         </div>
                         <div class="notif-list mt-3">
                             <?php if (empty($notifications)): ?>
-                                <p class="text-muted">No new notifications.</p>
+                                <p class="text-muted" data-i18n="dbNoNotifications">No new notifications.</p>
                             <?php else: ?>
                                 <?php foreach($notifications as $notif): ?>
                                     <div class="notif-item">
@@ -328,7 +335,7 @@ if ($notifResult) {
   <div class="modal-dialog modal-md modal-dialog-centered">
     <div class="modal-content" style="border-radius: 16px; border: none; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
       <div class="modal-header" style="background: linear-gradient(135deg, #6420a5 0%, #9034d6 100%); color: white; border-bottom: none; padding: 20px 24px;">
-        <h5 class="modal-title" id="updateDetailsModalLabel" style="font-weight: 700; font-family: 'Outfit', sans-serif;"><i class="fa-solid fa-circle-info me-2"></i> Update Details</h5>
+        <h5 class="modal-title" id="updateDetailsModalLabel" style="font-weight: 700; font-family: 'Outfit', sans-serif;"><i class="fa-solid fa-circle-info me-2"></i> <span data-i18n="dbUpdateDetails">Update Details</span></h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" style="padding: 24px;">
@@ -341,25 +348,25 @@ if ($notifResult) {
         
         <div class="p-3" style="background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
             <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                <span style="color: #64748b; font-weight: 500;">Stage Name</span>
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbStageName">Stage Name</span>
                 <strong id="modal-update-stage" style="color: #0f172a;"></strong>
             </div>
             <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                <span style="color: #64748b; font-weight: 500;">Progress</span>
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbProgress">Progress</span>
                 <strong id="modal-update-progress" style="color: #10b981;"></strong>
             </div>
             <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                <span style="color: #64748b; font-weight: 500;">Status</span>
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbStatus">Status</span>
                 <strong id="modal-update-status" style="color: #0f172a;"></strong>
             </div>
             <div class="d-flex justify-content-between">
-                <span style="color: #64748b; font-weight: 500;">Date Updated</span>
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbDateUpdated">Date Updated</span>
                 <strong id="modal-update-date" style="color: #0f172a;"></strong>
             </div>
         </div>
       </div>
       <div class="modal-footer" style="border-top: none; padding: 16px 24px;">
-        <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal" style="border-radius: 8px; font-weight: 600; padding: 10px;">Close</button>
+        <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal" style="border-radius: 8px; font-weight: 600; padding: 10px;" data-i18n="btnClose">Close</button>
       </div>
     </div>
   </div>
@@ -403,7 +410,13 @@ if ($notifResult) {
 
     // Initialize Charts to match design
     document.addEventListener("DOMContentLoaded", function() {
-        
+        const lang = localStorage.getItem('hmLang') || 'eng';
+        const completedLabel = lang === 'mar' ? 'पूर्ण' : 'Completed';
+        const pendingLabel = lang === 'mar' ? 'प्रलंबित' : 'Pending';
+        const schoolFundLabel = lang === 'mar' ? 'शाळा निधी' : 'School Fund';
+        const sanctionedLabel = lang === 'mar' ? 'एकूण मंजूर निधी' : 'Total Sanctioned';
+        const remainingLabel = lang === 'mar' ? 'एकूण उर्वरित निधी' : 'Total Remaining';
+
         // Donut Chart
         const ctxDonut = document.getElementById('donutChart');
         if (ctxDonut) {
@@ -427,11 +440,11 @@ if ($notifResult) {
                     chart.ctx.restore();
                 }
             };
-
+ 
             new Chart(ctxDonut2D, {
                 type: 'doughnut',
                 data: {
-                    labels: ['Completed', 'Pending'],
+                    labels: [completedLabel, pendingLabel],
                     datasets: [{
                         data: [completedWorks, pendingWorks],
                         backgroundColor: [donutGradient, '#e2e8f0'],
@@ -473,7 +486,7 @@ if ($notifResult) {
                 plugins: [shadowPlugin]
             });
         }
-
+ 
         // Bar Chart
         const ctxBar = document.getElementById('barChart');
         if (ctxBar) {
@@ -486,14 +499,14 @@ if ($notifResult) {
             const barGradient2 = ctxBar2D.createLinearGradient(0, 0, 0, 400);
             barGradient2.addColorStop(0, '#22c55e');
             barGradient2.addColorStop(1, '#15803d');
-
+ 
             new Chart(ctxBar2D, {
                 type: 'bar',
                 data: {
-                    labels: ['School Fund'],
+                    labels: [schoolFundLabel],
                     datasets: [
                         {
-                            label: 'Total Sanctioned',
+                            label: sanctionedLabel,
                             data: [totalSanctioned],
                             backgroundColor: barGradient1,
                             hoverBackgroundColor: '#2563eb',
@@ -503,7 +516,7 @@ if ($notifResult) {
                             categoryPercentage: 0.5
                         },
                         {
-                            label: 'Total Remaining',
+                            label: remainingLabel,
                             data: [totalRemaining],
                             backgroundColor: barGradient2,
                             hoverBackgroundColor: '#16a34a',

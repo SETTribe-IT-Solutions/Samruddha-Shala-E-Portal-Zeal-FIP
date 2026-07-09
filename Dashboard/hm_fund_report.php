@@ -126,7 +126,7 @@ if ($is_ceo) {
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=2.0.3" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.1.5" rel="stylesheet">
     <link href="../css/hm_fund_report.css" rel="stylesheet">
 
 </head>
@@ -145,36 +145,46 @@ if ($is_ceo) {
         </div>
         
         <div class="hm-main-content">
-            <!-- Mobile Toggle -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0 d-lg-none">
-                <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
-                    <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" onclick="document.getElementById('sidebar').classList.toggle('active');">
-                        <i class="fa-solid fa-bars fs-6"></i>
+            <!-- Header Top Bar (Page Title Banner) -->
+            <div class="page-title-banner m-3">
+                <div class="d-flex align-items-center">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-menu d-lg-none me-3" type="button" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
                     </button>
+                    <h4 class="mb-0 fw-bold" data-i18n="frTitle">Fund Report</h4>
                 </div>
-            </nav>
+                
+                <div class="hm-lang-switch-wrapper">
+                    <span class="lang-label eng-label active">EN</span>
+                    <label class="hm-switch">
+                        <input type="checkbox" id="hmLangToggle" onchange="window.switchLanguage(this.checked ? 'mar' : 'eng')">
+                        <span class="hm-slider"></span>
+                    </label>
+                    <span class="lang-label mar-label">मराठी</span>
+                </div>
+            </div>
 
             <div class="container-fluid p-0 flex-grow-1 d-flex flex-column" style="overflow-y: auto;">
                 <div class="pt-1 pb-4 px-4 flex-grow-1 d-flex flex-column">
-                    <div class="section-card p-4 text-center">
-                        <h2 class="page-title-line">Fund Report</h2>
+                    <div class="section-card p-4">
                         
                         <div class="table-responsive mt-4 text-start">
                             <table id="fundReportTable" class="table table-striped table-bordered w-100">
                                 <thead>
                                     <tr>
-                                        <th>Sr. No.</th>
+                                        <th data-i18n="frSrNo">Sr. No.</th>
                                         <?php if($is_ceo): ?>
                                             <th>HM / School</th>
                                         <?php endif; ?>
-                                        <th>Work Type</th>
-                                        <th>Fund Source</th>
-                                        <th>Work Name</th>
-                                        <th>Approved Amount (₹)</th>
-                                        <th>Amount Spent (₹)</th>
-                                        <th>Remaining Amount (₹)</th>
-                                        <th>Remarks</th>
-                                        <th>Action</th>
+                                        <th data-i18n="frWorkType">Work Type</th>
+                                        <th data-i18n="frFundSource">Fund Source</th>
+                                        <th data-i18n="frWorkName">Work Name</th>
+                                        <th data-i18n="frApprovedAmount">Approved Amount (₹)</th>
+                                        <th data-i18n="frAmountSpent">Amount Spent (₹)</th>
+                                        <th data-i18n="frRemainingAmount">Remaining Amount (₹)</th>
+                                        <th data-i18n="frRemarks">Remarks</th>
+                                        <th data-i18n="frAction">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -183,20 +193,20 @@ if ($is_ceo) {
                                     foreach($funds as $index => $f): 
                                     ?>
                                     <tr>
-                                        <td><?php echo $sr++; ?></td>
+                                        <td data-label='Sr. No.'><?php echo $sr++; ?></td>
                                         <?php if($is_ceo): ?>
-                                            <td><?php echo htmlspecialchars($f['hm_name'] ?? 'N/A'); ?></td>
+                                            <td data-label='HM / School'><?php echo htmlspecialchars($f['hm_name'] ?? 'N/A'); ?></td>
                                         <?php endif; ?>
-                                        <td><?php echo htmlspecialchars($f['work_type']); ?></td>
-                                        <td><?php echo htmlspecialchars($f['fund_source']); ?></td>
-                                        <td><?php echo htmlspecialchars($f['work_name']); ?></td>
-                                        <td><?php echo number_format($f['approved_amount'], 2); ?></td>
-                                        <td style="color: #198754; font-weight: 600;"><?php echo number_format($f['total_spent'], 2); ?></td>
-                                        <td style="color: #0d6efd; font-weight: 600;"><?php echo number_format($f['remaining_amount'], 2); ?></td>
-                                        <td><?php echo htmlspecialchars($f['remarks']); ?></td>
-                                        <td>
+                                        <td data-label='Work Type'><?php echo htmlspecialchars($f['work_type']); ?></td>
+                                        <td data-label='Fund Source'><?php echo htmlspecialchars($f['fund_source']); ?></td>
+                                        <td data-label='Work Name'><?php echo htmlspecialchars($f['work_name']); ?></td>
+                                        <td data-label='Approved Amount (₹)'><?php echo number_format($f['approved_amount'], 2); ?></td>
+                                        <td data-label='Amount Spent (₹)' style="color: #198754; font-weight: 600;"><?php echo number_format($f['total_spent'], 2); ?></td>
+                                        <td data-label='Remaining Amount (₹)' style="color: #0d6efd; font-weight: 600;"><?php echo number_format($f['remaining_amount'], 2); ?></td>
+                                        <td data-label='Remarks'><?php echo htmlspecialchars($f['remarks']); ?></td>
+                                        <td data-label='Action'>
                                             <button class="btn-view" onclick="viewDetails(<?php echo $index; ?>)">
-                                                <i class="fa-solid fa-eye me-1"></i> View
+                                                <i class="fa-solid fa-eye me-1"></i> <span data-i18n="btnView">View</span>
                                             </button>
                                         </td>
                                     </tr>
@@ -220,28 +230,28 @@ if ($is_ceo) {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header" style="background-color: #6a1b9a; color: white;">
-        <h5 class="modal-title" id="viewModalLabel"><i class="fa-solid fa-file-invoice-dollar me-2"></i> Fund Utilization Details</h5>
+        <h5 class="modal-title" id="viewModalLabel" data-i18n="frModalTitle"><i class="fa-solid fa-file-invoice-dollar me-2"></i> Fund Utilization Details</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="modal-content-to-print">
         <div class="mb-4 text-center">
             <h4 id="modal-work-name" style="font-weight: 700; color: #1e293b;"></h4>
             <div class="row mt-3 text-start">
-                <div class="col-md-4"><strong>Work Type:</strong> <span id="modal-work-type"></span></div>
-                <div class="col-md-4"><strong>Fund Source:</strong> <span id="modal-fund-source"></span></div>
-                <div class="col-md-4"><strong>Approved Amount:</strong> ₹<span id="modal-approved-amount"></span></div>
+                <div class="col-md-4"><strong data-i18n="frModalWorkType">Work Type:</strong> <span id="modal-work-type"></span></div>
+                <div class="col-md-4"><strong data-i18n="frModalFundSource">Fund Source:</strong> <span id="modal-fund-source"></span></div>
+                <div class="col-md-4"><strong data-i18n="frModalApproved">Approved Amount:</strong> ₹<span id="modal-approved-amount"></span></div>
             </div>
         </div>
         
-        <h6 class="border-bottom pb-2 mb-3" style="font-weight: 600; color: #6a1b9a;">Expenditure History</h6>
+        <h6 class="border-bottom pb-2 mb-3" style="font-weight: 600; color: #6a1b9a;" data-i18n="frModalHistory">Expenditure History</h6>
         <div class="table-responsive">
             <table class="table table-bordered text-center">
                 <thead class="table-light">
                     <tr>
                         <th>#</th>
-                        <th>Date</th>
-                        <th>Amount Spent (₹)</th>
-                        <th>Remarks</th>
+                        <th data-i18n="fdDateHeader">Date</th>
+                        <th data-i18n="frAmountSpent">Amount Spent (₹)</th>
+                        <th data-i18n="frRemarks">Remarks</th>
                     </tr>
                 </thead>
                 <tbody id="modal-expense-tbody">
@@ -249,12 +259,12 @@ if ($is_ceo) {
                 </tbody>
                 <tfoot>
                     <tr>
-                        <th colspan="2" class="text-end">Total Spent:</th>
+                        <th colspan="2" class="text-end" data-i18n="frModalTotalSpent">Total Spent:</th>
                         <th id="modal-total-spent" style="color: #198754;"></th>
                         <th></th>
                     </tr>
                     <tr>
-                        <th colspan="2" class="text-end">Remaining Amount:</th>
+                        <th colspan="2" class="text-end" data-i18n="frModalRemaining">Remaining Amount:</th>
                         <th id="modal-remaining-amount" style="color: #0d6efd;"></th>
                         <th></th>
                     </tr>
@@ -263,8 +273,8 @@ if ($is_ceo) {
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="button" class="btn btn-danger" onclick="downloadPDF()"><i class="fa-solid fa-file-pdf me-1"></i> Download PDF</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="btnClose">Close</button>
+        <button type="button" class="btn btn-danger" onclick="downloadPDF()"><i class="fa-solid fa-file-pdf me-1"></i> <span data-i18n="frDownloadPDF">Download PDF</span></button>
       </div>
     </div>
   </div>
@@ -292,8 +302,48 @@ if ($is_ceo) {
     const aggregatedFunds = <?php echo json_encode($funds); ?>;
 
     $(document).ready(function() {
+        const lang = localStorage.getItem('hmLang') || 'eng';
+        const searchPlaceholderText = lang === 'mar' ? 'येथे शोधा...' : 'Search here...';
+        const exportBtnText = lang === 'mar' ? '<i class="fa-solid fa-file-excel me-1"></i> निर्यात करा' : '<i class="fa-solid fa-file-excel me-1"></i> Export';
+        
+        let dtLanguage = {};
+        if (lang === 'mar') {
+            dtLanguage = {
+                info: "नोंदी _START_ ते _END_ (एकूण _TOTAL_ पैकी)",
+                infoEmpty: "नोंदी 0 ते 0 (एकूण 0 पैकी)",
+                infoFiltered: "(एकूण _MAX_ नोंदींमधून शोधले)",
+                paginate: {
+                    first: "पहिले",
+                    last: "शेवटचे",
+                    next: "पुढील >",
+                    previous: "< मागील"
+                },
+                zeroRecords: "कोणतीही नोंद आढळली नाही",
+                search: "",
+                searchPlaceholder: searchPlaceholderText,
+                lengthMenu: "दाखवा _MENU_ नोंदी"
+            };
+        } else {
+            dtLanguage = {
+                info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                infoEmpty: "Showing 0 to 0 of 0 entries",
+                infoFiltered: "(filtered from _MAX_ total entries)",
+                paginate: {
+                    first: "First",
+                    last: "Last",
+                    next: "Next >",
+                    previous: "< Previous"
+                },
+                zeroRecords: "No matching records found",
+                search: "",
+                searchPlaceholder: searchPlaceholderText,
+                lengthMenu: "Show _MENU_ entries"
+            };
+        }
+
         // Initialize DataTable with custom DOM layout
         $('#fundReportTable').DataTable({
+            language: dtLanguage,
             dom: "<'row mb-4 align-items-center'<'col-md-10'f><'col-md-2'B>>" +
                  "<'row mb-3'<'col-sm-12'l>>" +
                  "<'row'<'col-sm-12'tr>>" +
@@ -301,7 +351,7 @@ if ($is_ceo) {
             buttons: [
                 {
                     extend: 'excelHtml5',
-                    text: '<i class="fa-solid fa-file-excel me-1"></i> Export',
+                    text: exportBtnText,
                     className: 'btn-export',
                     title: 'Fund Report',
                     exportOptions: {
@@ -309,10 +359,6 @@ if ($is_ceo) {
                     }
                 }
             ],
-            language: {
-                search: "",
-                searchPlaceholder: "Search here..."
-            },
             pageLength: 25,
             lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]]
         });
@@ -351,7 +397,8 @@ if ($is_ceo) {
         });
         
         if(tbodyHtml === '') {
-            tbodyHtml = `<tr><td colspan="4" class="text-center">No expenditure records found.</td></tr>`;
+            const noRecordsText = lang === 'mar' ? 'कोणताही खर्चाचा तपशील आढळला नाही.' : 'No expenditure records found.';
+            tbodyHtml = `<tr><td colspan="4" class="text-center">${noRecordsText}</td></tr>`;
         }
         
         $('#modal-expense-tbody').html(tbodyHtml);

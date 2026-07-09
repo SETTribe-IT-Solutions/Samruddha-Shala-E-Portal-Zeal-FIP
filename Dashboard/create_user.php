@@ -169,9 +169,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 	}
 
 	if ($newUsername === '') {
-		$errors[] = 'Username is required.';
-	} elseif (preg_match('/^\d/', $newUsername)) {
-		$errors[] = 'Username should not start with a number.';
+		$errors[] = 'Username (Mobile Number) is required.';
+	} elseif (!preg_match('/^[0-9]{10}$/', $newUsername)) {
+		$errors[] = 'Username must be a valid 10-digit mobile number.';
 	}
 
 	if ($newPassword === '') {

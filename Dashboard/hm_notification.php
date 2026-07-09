@@ -49,7 +49,7 @@ if($stmt) {
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=2.0.4" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.1.0" rel="stylesheet">
 
     <style>
         .page-title-line {
@@ -189,26 +189,35 @@ if($stmt) {
         </div>
         
         <div class="hm-main-content">
-            <!-- Mobile Toggle -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0 d-lg-none">
-                <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
-                    <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" onclick="document.getElementById('sidebar').classList.toggle('active');">
-                        <i class="fa-solid fa-bars fs-6"></i>
+            <!-- Header Top Bar (Page Title Banner) -->
+            <div class="page-title-banner m-3">
+                <div class="d-flex align-items-center">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-menu d-lg-none me-3" type="button" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
                     </button>
+                    <h4 class="mb-0 fw-bold" data-i18n="ntTitle">Notifications</h4>
                 </div>
-            </nav>
+                
+                <div class="hm-lang-switch-wrapper">
+                    <span class="lang-label eng-label active">EN</span>
+                    <label class="hm-switch">
+                        <input type="checkbox" id="hmLangToggle" onchange="window.switchLanguage(this.checked ? 'mar' : 'eng')">
+                        <span class="hm-slider"></span>
+                    </label>
+                    <span class="lang-label mar-label">मराठी</span>
+                </div>
+            </div>
 
             <div class="container-fluid p-0 flex-grow-1 d-flex flex-column" style="overflow-y: auto;">
                 <div class="pt-1 pb-4 px-4 flex-grow-1 d-flex flex-column text-center">
-                    
-                    <h2 class="page-title-line">Notifications</h2>
                     
                     <div class="notif-container mt-4 text-start">
                         <?php if(empty($notifications)): ?>
                             <div class="alert alert-light text-center p-5 shadow-sm rounded-4" style="border: 1px dashed #cbd5e1;">
                                 <i class="fa-regular fa-bell-slash text-muted" style="font-size: 40px;"></i>
-                                <h5 class="mt-3 fw-bold text-secondary">No Notifications</h5>
-                                <p class="text-muted mb-0">You don't have any reminders or blockers right now.</p>
+                                <h5 class="mt-3 fw-bold text-secondary" data-i18n="ntNoNotifTitle">No Notifications</h5>
+                                <p class="text-muted mb-0" data-i18n="ntNoNotifDesc">You don't have any reminders or blockers right now.</p>
                             </div>
                         <?php else: ?>
                             <?php foreach($notifications as $notif): 
@@ -245,12 +254,12 @@ if($stmt) {
                                                 
                                                 <?php if(!empty($notif['hm_reply'])): ?>
                                                     <div class="reply-box">
-                                                        <h6><i class="fa-solid fa-reply me-2 text-primary"></i> Your Response:</h6>
+                                                        <h6><i class="fa-solid fa-reply me-2 text-primary"></i> <span data-i18n="ntResponse">Your Response:</span></h6>
                                                         <p><?php echo nl2br(htmlspecialchars($notif['hm_reply'])); ?></p>
                                                     </div>
                                                 <?php else: ?>
                                                     <button class="btn btn-outline-danger btn-sm rounded-pill px-3 mt-2 fw-semibold" onclick="openReplyModal(<?php echo $notif['id']; ?>)">
-                                                        <i class="fa-solid fa-reply me-1"></i> Add Comment / Resolve
+                                                        <i class="fa-solid fa-reply me-1"></i> <span data-i18n="ntAddComment">Add Comment / Resolve</span>
                                                     </button>
                                                 <?php endif; ?>
                                             <?php endif; ?>
@@ -277,20 +286,20 @@ if($stmt) {
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header bg-danger text-white">
-        <h5 class="modal-title" id="replyModalLabel"><i class="fa-solid fa-comment-dots me-2"></i> Reply to Blocker</h5>
+        <h5 class="modal-title" id="replyModalLabel" data-i18n="ntReplyTitle"><i class="fa-solid fa-comment-dots me-2"></i> Reply to Blocker</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form id="replyForm">
           <div class="modal-body">
             <input type="hidden" id="notif_id" name="notif_id">
             <div class="mb-3">
-                <label for="hm_reply" class="form-label fw-bold">Your Comment / Update</label>
-                <textarea class="form-control" id="hm_reply" name="hm_reply" rows="4" required placeholder="Type your response here..."></textarea>
+                <label for="hm_reply" class="form-label fw-bold" data-i18n="ntYourComment">Your Comment / Update</label>
+                <textarea class="form-control" id="hm_reply" name="hm_reply" rows="4" required placeholder="Type your response here..." data-i18n="ntPlaceholderComment"></textarea>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-danger">Submit Response</button>
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal" data-i18n="btnCancel">Cancel</button>
+            <button type="submit" class="btn btn-danger" data-i18n="ntSubmitResponse">Submit Response</button>
           </div>
       </form>
     </div>
@@ -319,21 +328,23 @@ if($stmt) {
             data: formData,
             dataType: 'json',
             success: function(response) {
+                const lang = localStorage.getItem('hmLang') || 'eng';
                 if(response.status == 'success') {
                     Swal.fire({
                         icon: 'success',
-                        title: 'Success!',
-                        text: response.message,
+                        title: lang === 'mar' ? 'यशस्वी!' : 'Success!',
+                        text: lang === 'mar' ? 'प्रतिसाद यशस्वीरित्या जतन करण्यात आला आहे.' : response.message,
                         confirmButtonText: 'OK'
                     }).then(() => {
                         location.reload();
                     });
                 } else {
-                    Swal.fire('Error', response.message, 'error');
+                    Swal.fire(lang === 'mar' ? 'त्रुटी' : 'Error', response.message, 'error');
                 }
             },
             error: function() {
-                Swal.fire('Error', 'Something went wrong. Please try again.', 'error');
+                const lang = localStorage.getItem('hmLang') || 'eng';
+                Swal.fire(lang === 'mar' ? 'त्रुटी' : 'Error', lang === 'mar' ? 'काहीतरी चुकीचे घडले. कृपया पुन्हा प्रयत्न करा.' : 'Something went wrong. Please try again.', 'error');
             }
         });
     });

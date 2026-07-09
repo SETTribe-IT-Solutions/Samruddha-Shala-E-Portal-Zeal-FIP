@@ -3,9 +3,6 @@ session_start();
 
 require_once 'include/dbConfig.php';
 
-
-
-
 $message = '';
 
 if(isset($_POST['login']))
@@ -15,61 +12,68 @@ if(isset($_POST['login']))
 
     if (!empty($username) && !empty($password))
     {
-        $sql = "SELECT * FROM users 
-                WHERE BINARY username = ? 
-                AND is_active = 1";
-
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("s", $username);
-        $stmt->execute();
-
-        $result = $stmt->get_result();
-
-        if($result->num_rows > 0)
-        {
-            $user = $result->fetch_assoc();
-
-            if(strcmp($password, $user['password']) === 0)
-            {
-                $normalizedRole = strtoupper(trim((string) ($user['role'] ?? '')));
-                if ($normalizedRole === '') {
-                    $normalizedRole = strtoupper(trim((string) ($user['username'] ?? '')));
-                }
-
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['username'] = $user['username'];
-                $_SESSION['role'] = $normalizedRole;
-                $_SESSION['name'] = $user['name'] ?? $user['username'];
-
-if($_SESSION['role'] == 'CEO')
-{
-    header("Location: Dashboard/ceo_dashboard.php");
-    exit();
-}
-elseif($_SESSION['role'] == 'SACHIV')
-{
-    header("Location: Dashboard/sachiv_dashboard.php");
-    exit();
-}
-elseif($_SESSION['role'] == 'HM')
-{
-    header("Location: Dashboard/hm_dashboard.php");
-    exit();
-}
-            }
-            else
-            {
-                $message = "Wrong Password";
-            }
+        // Enforce that username must be a 10-digit mobile number format
+        if (!preg_match('/^[0-9]{10}$/', $username)) {
+            $message = "Please enter a valid 10-digit mobile number.";
         }
         else
         {
-            $message = "Wrong Username";
+            $sql = "SELECT * FROM users 
+                    WHERE BINARY username = ? 
+                    AND is_active = 1";
+
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param("s", $username);
+            $stmt->execute();
+
+            $result = $stmt->get_result();
+
+            if($result->num_rows > 0)
+            {
+                $user = $result->fetch_assoc();
+
+                if(strcmp($password, $user['password']) === 0)
+                {
+                    $normalizedRole = strtoupper(trim((string) ($user['role'] ?? '')));
+                    if ($normalizedRole === '') {
+                        $normalizedRole = strtoupper(trim((string) ($user['username'] ?? '')));
+                    }
+
+                    $_SESSION['user_id'] = $user['id'];
+                    $_SESSION['username'] = $user['username'];
+                    $_SESSION['role'] = $normalizedRole;
+                    $_SESSION['name'] = $user['name'] ?? $user['username'];
+
+                    if($_SESSION['role'] == 'CEO')
+                    {
+                        header("Location: Dashboard/ceo_dashboard.php");
+                        exit();
+                    }
+                    elseif($_SESSION['role'] == 'SACHIV')
+                    {
+                        header("Location: Dashboard/sachiv_dashboard.php");
+                        exit();
+                    }
+                    elseif($_SESSION['role'] == 'HM')
+                    {
+                        header("Location: Dashboard/hm_dashboard.php");
+                        exit();
+                    }
+                }
+                else
+                {
+                    $message = "Wrong Password";
+                }
+            }
+            else
+            {
+                $message = "Wrong Mobile Number / User not found";
+            }
         }
     }
     else
     {
-        $message = "Please enter both username and password";
+        $message = "Please enter both mobile number and password";
     }
 }
 ?>
@@ -203,53 +207,39 @@ background: linear-gradient(90deg, #0b63b7, #053a8a); color: white; border: none
                     <div class="login-sub lang-en">Sign in to continue to the E-Portal</div>
                     <div class="login-sub lang-mr" style="display:none;">ई-पोर्टलवर सुरू ठेवण्यासाठी साइन इन करा</div>
 
-                    <form method="POST">
+                    <form method="POST" onsubmit="return validateForm()">
                         <div class="form-group">
                             <label>
-                                <span class="lang-en">Username</span>
-                                <span class="lang-mr" style="display:none;">उपयोगकर्ता नाव</span>
+                                <span class="lang-en">Mobile Number</span>
+                                <span class="lang-mr" style="display:none;">मोबाईल क्रमांक</span>
                             </label>
                             <div class="input-with-icon">
-                                <span class="form-icon">👤</span>
-                                <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+                                <span class="form-icon">📞</span>
+                                <input type="text" id="mobileField" name="username" class="form-control" placeholder="Enter mobile number" maxlength="10" required>
                             </div>
                         </div>
                         <div class="form-group">
-    <label>
-        <span class="lang-en">Password</span>
-        <span class="lang-mr" style="display:none;">पासवर्ड</span>
-    </label>
-
-    <div class="input-with-icon">
-        <span class="form-icon">🔒</span>
-
-        <input type="password"
-               id="passwordField"
-               name="password"
-               class="form-control"
-               placeholder="Enter password"
-               required>
-
-        <button type="button"
-                class="toggle-password"
-                onclick="togglePassword()">👁️</button>
-    </div>
-</div>
-
-                       
-
+                            <label>
+                                <span class="lang-en">Password</span>
+                                <span class="lang-mr" style="display:none;">पासवर्ड</span>
+                            </label>
+                            <div class="input-with-icon">
+                                <span class="form-icon">🔒</span>
+                                <input type="password" id="passwordField" name="password" class="form-control" placeholder="Enter password" required>
+                                <button type="button" class="toggle-password" onclick="togglePassword()">👁️</button>
+                            </div>
+                        </div>
                         <div class="controls">
                             <label class="remember">
                                 <input type="checkbox" name="remember"> 
                                 <span class="lang-en">Remember me</span>
                                 <span class="lang-mr" style="display:none;">मला लक्षात ठेवा</span>
                             </label>
-                           <a href="verify_email.php">
-                               <span class="lang-en">Forgot Password?</span>
-                               <span class="lang-mr" style="display:none;">पासवर्ड विसरलात?</span>
-                           </a>
+                            <a href="verify_email.php">
+                                <span class="lang-en">Forgot Password?</span>
+                                <span class="lang-mr" style="display:none;">पासवर्ड विसरलात?</span>
+                            </a>
                         </div>
-
                         <button type="submit" name="login" class="btn-login">
                             <span class="lang-en">Login</span>
                             <span class="lang-mr" style="display:none;">लॉगिन करा</span>
@@ -299,15 +289,30 @@ function togglePassword(){
     }
 }
 
-// small enter-key submit enhancement
-document.addEventListener('DOMContentLoaded', function(){
-    var form = document.querySelector('form[method="POST"]');
-    if(form){
-        form.addEventListener('submit', function(){
-            // could add client-side validation here
+function validateForm() {
+    var mobile = document.getElementById('mobileField').value.trim();
+    if (mobile === '') {
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: 'Please enter mobile number.',
+            confirmButtonColor: '#0b63b7'
         });
+        return false;
     }
-    
+    if (!/^[0-9]{10}$/.test(mobile)) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Invalid Format',
+            text: 'Please enter a valid 10-digit mobile number.',
+            confirmButtonColor: '#0b63b7'
+        });
+        return false;
+    }
+    return true;
+}
+
+document.addEventListener('DOMContentLoaded', function(){
     // Check saved language
     var savedLang = localStorage.getItem('site_lang') || 'en';
     if(savedLang === 'mr') {
@@ -334,16 +339,20 @@ function setLanguage(lang) {
         if(langText) langText.innerText = 'English';
         
         // Update placeholders
-        document.querySelector('input[name="username"]').placeholder = "उपयोगकर्ता नाव प्रविष्ट करा";
-        document.querySelector('input[name="password"]').placeholder = "पासवर्ड प्रविष्ट करा";
+        var mField = document.getElementById('mobileField');
+        if (mField) mField.placeholder = "मोबाईल क्रमांक प्रविष्ट करा";
+        var pField = document.getElementById('passwordField');
+        if (pField) pField.placeholder = "पासवर्ड प्रविष्ट करा";
     } else {
         mrElements.forEach(el => el.style.display = 'none');
         enElements.forEach(el => el.style.display = '');
         if(langText) langText.innerText = 'मराठी';
         
         // Update placeholders
-        document.querySelector('input[name="username"]').placeholder = "Enter username";
-        document.querySelector('input[name="password"]').placeholder = "Enter password";
+        var mField = document.getElementById('mobileField');
+        if (mField) mField.placeholder = "Enter mobile number";
+        var pField = document.getElementById('passwordField');
+        if (pField) pField.placeholder = "Enter password";
     }
 }
 </script>

@@ -29,12 +29,14 @@ $local_prefix = isset($root_prefix) ? $root_prefix : ((basename(getcwd()) === 'D
 
         </div>
 
-        <!-- Right Logo -->
-        <div class="site-banner-right">
-            <div class="site-logo-box">
-                <img src="<?php echo $local_prefix; ?>images/demo.jpg"
-                     alt="ZP Kolhapur"
-                     class="site-banner-logo">
+        <!-- Right Section with Logo -->
+        <div class="site-banner-right-wrapper" style="display: flex; align-items: center; gap: 12px; z-index: 1051;">
+            <div class="site-banner-right">
+                <div class="site-logo-box">
+                    <img src="<?php echo $local_prefix; ?>images/demo.jpg"
+                         alt="ZP Kolhapur"
+                         class="site-banner-logo">
+                </div>
             </div>
         </div>
 

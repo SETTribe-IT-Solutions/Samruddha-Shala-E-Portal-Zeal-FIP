@@ -476,6 +476,14 @@ body.hm-dashboard-page .card:hover {
     transition: all 0.2s ease-in-out !important;
 }
 
+.input-group > .form-control {
+    border-radius: 12px 0 0 12px !important;
+}
+.input-group > .input-group-text {
+    border-radius: 0 12px 12px 0 !important;
+    border-width: 1.5px !important;
+}
+
 .form-select:focus, .form-control:focus {
     border-color: var(--hm-primary) !important;
     background-color: #ffffff !important;
@@ -774,4 +782,162 @@ body.hm-dashboard-page .form-label,
 .chart-container {
     height: 260px;
     width: 100%;
-}
+}
+
+/* ==========================================================================
+   Page Title Banner & Language Switch styling
+   ========================================================================== */
+.page-title-banner {
+    background: #ffffff !important;
+    padding: 16px 24px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+    border: 1px solid var(--hm-border-color) !important;
+}
+
+.page-title-banner .btn-menu {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: var(--hm-primary, #6420a5) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.page-title-banner .btn-menu:hover {
+    background: #e2e8f0;
+    color: var(--hm-primary-light, #8a45b8) !important;
+}
+
+.page-title-banner h4 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--hm-primary, #6420a5) !important;
+    margin: 0;
+    letter-spacing: 0.5px;
+}
+
+/* ==========================================================================
+   Mobile & Tablet Responsive Overrides for Pallets & KPIs
+   ========================================================================== */
+@media (max-width: 991px) {
+    .kpi-card {
+        padding: 20px 16px;
+    }
+    .kpi-card h2 {
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 768px) {
+    /* KPI Cards */
+    .kpi-card {
+        padding: 16px 14px;
+        margin-bottom: 0px;
+    }
+    .kpi-icon-box {
+        width: 45px;
+        height: 45px;
+        font-size: 20px;
+        margin-right: 12px;
+    }
+    .kpi-card h2 {
+        font-size: 26px;
+    }
+    .kpi-card h6 {
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    /* Page Title Banner */
+    .page-title-banner {
+        padding: 12px 14px;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+    .page-title-banner h4 {
+        font-size: 1.15rem;
+    }
+    
+    /* Content Padding */
+    body.hm-dashboard-page #content {
+        padding: calc(var(--hm-header-height) + 10px) 12px calc(var(--hm-footer-height) + 16px);
+    }
+    
+    /* Cards */
+    .hm-card {
+        padding: 16px;
+    }
+    
+    /* DataTable Mobile Fixes (Search and Export buttons) */
+    div.dt-buttons {
+        margin-top: 14px !important;
+        text-align: right !important;
+    }
+    div.dt-buttons .btn,
+    div.dt-buttons .btn-export {
+        padding: 6px 12px !important;
+        font-size: 13px !important;
+        width: auto !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    /* Internal Page UI Buttons & Pallets */
+    .btn, .form-select, .form-control {
+        font-size: 0.85rem !important;
+    }
+    
+    /* Filter Pills */
+    .filter-pills-container {
+        padding-bottom: 8px;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 576px) {
+    /* KPI Cards */
+    .kpi-card {
+        padding: 14px 12px;
+    }
+    .kpi-icon-box {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+        margin-right: 10px;
+    }
+    .kpi-card h2 {
+        font-size: 22px;
+    }
+    .kpi-card h6 {
+        font-size: 12px;
+    }
+    
+    /* Page Title Banner */
+    .page-title-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+    }
+    .page-title-banner .hm-lang-switch-wrapper {
+        align-self: center;
+    }
+    .page-title-banner h4 {
+        font-size: 1.05rem;
+    }
+}

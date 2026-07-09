@@ -151,7 +151,7 @@ if ($prog_query) {
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=2.0.4" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.1.4" rel="stylesheet">
 
     <style>
         #content, .hm-main-content {
@@ -189,6 +189,35 @@ if ($prog_query) {
             transform: translateY(-2px);
             box-shadow: 0 6px 12px rgba(106, 27, 154, 0.3);
         }
+        
+        /* Mobile View Overrides for Stage Row Layout */
+        @media (max-width: 576px) {
+            .stage-row .input-group {
+                width: 80px !important;
+            }
+            .stage-row .me-3 {
+                margin-right: 6px !important;
+            }
+            .stage-row .form-control {
+                padding-left: 6px !important;
+                padding-right: 6px !important;
+                font-size: 12px !important;
+            }
+            .stage-row .input-group-text {
+                padding-left: 6px !important;
+                padding-right: 6px !important;
+                font-size: 12px !important;
+            }
+            .stage-row .stage-circle {
+                width: 22px;
+                height: 22px;
+                font-size: 11px;
+            }
+            .stage-row .form-check-input {
+                width: 18px !important;
+                height: 18px !important;
+            }
+        }
     </style>
 </head>
 
@@ -208,6 +237,26 @@ if ($prog_query) {
         </div>
         
         <div class="hm-main-content">
+            <!-- Header Top Bar (Page Title Banner) -->
+            <div class="page-title-banner m-3">
+                <div class="d-flex align-items-center">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-menu d-lg-none me-3" type="button" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h4 class="mb-0 fw-bold" data-i18n="spTitle">Update Stage Progress</h4>
+                </div>
+                
+                <div class="hm-lang-switch-wrapper">
+                    <span class="lang-label eng-label active">EN</span>
+                    <label class="hm-switch">
+                        <input type="checkbox" id="hmLangToggle" onchange="window.switchLanguage(this.checked ? 'mar' : 'eng')">
+                        <span class="hm-slider"></span>
+                    </label>
+                    <span class="lang-label mar-label">मराठी</span>
+                </div>
+            </div>
+
             <?php if(!empty($success_msg)): ?>
                 <div class="alert alert-success alert-dismissible fade show m-3 mb-0" role="alert">
                     <i class="fa-solid fa-circle-check me-2"></i> <?php echo $success_msg; ?>
@@ -221,52 +270,34 @@ if ($prog_query) {
                 </div>
             <?php endif; ?>
 
-            <!-- Header Top Bar (Navbar) -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 flex-shrink-0 d-lg-none">
-                <div class="container-fluid d-flex flex-nowrap align-items-center px-1">
-                    <div class="d-flex align-items-center flex-grow-1 overflow-hidden">
-                        <!-- Mobile Sidebar Toggle -->
-                        <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center flex-shrink-0" style="width: 40px; height: 40px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="sidebarCollapse" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
-                            <i class="fa-solid fa-bars fs-6"></i>
-                        </button>
-                    </div>
-                </div>
-            </nav>
-
             <div class="container-fluid p-0 flex-grow-1 d-flex flex-column" style="overflow: hidden;">
                 
                 <div class="pt-1 pb-2 px-4 flex-grow-1 d-flex flex-column">
                     
                     <div class="hm-card p-4" style="width: 100%; border-radius: 20px;">
                         <form id="progressForm" action="" method="POST" enctype="multipart/form-data" onsubmit="return validateForm(event)">
-                        
-                        <!-- Main Title -->
-                        <div class="text-center mb-3">
-                            <h2 class="fw-bold text-dark mb-2" style="color: #0f172a;">Update Stage Progress</h2>
-                            <div class="title-underline" style="width: 120px;"></div>
-                        </div>
 
                         <!-- General Information -->
                         <div class="mb-3 border rounded-4 p-3" style="border-color: #e2e8f0 !important;">
                             <div class="text-center mb-3">
-                                <h5 class="fw-bold mb-2" style="color: #1e293b;">General Information</h5>
+                                <h5 class="fw-bold mb-2" style="color: #1e293b;" data-i18n="spGeneralInfo">General Information</h5>
                                 <div class="title-underline" style="width: 150px;"></div>
                             </div>
 
                             <div class="row g-4">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold" style="color: #334155; font-size: 14px;">Work Type <span class="text-danger">*</span></label>
+                                    <label class="form-label fw-bold" style="color: #334155; font-size: 14px;" data-i18n="spWorkType">Work Type <span class="text-danger">*</span></label>
                                     <select name="work_type" id="work_type" class="form-select py-2" style="border-radius: 8px; border: 1px solid #cbd5e1;" required onchange="filterWorkNames()">
-                                        <option value="">-- Select Work Type --</option>
+                                        <option value="" data-i18n="spSelectWorkType">-- Select Work Type --</option>
                                         <?php foreach($work_types as $wt): ?>
                                             <option value="<?php echo htmlspecialchars($wt); ?>"><?php echo htmlspecialchars($wt); ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold" style="color: #334155; font-size: 14px;">Work Name <span class="text-danger">*</span></label>
+                                    <label class="form-label fw-bold" style="color: #334155; font-size: 14px;" data-i18n="spWorkName">Work Name <span class="text-danger">*</span></label>
                                     <select name="work_name" id="work_name" class="form-select py-2" style="border-radius: 8px; border: 1px solid #cbd5e1;" required onchange="autofillStages()">
-                                        <option value="">-- Select Work Name --</option>
+                                        <option value="" data-i18n="spSelectWorkName">-- Select Work Name --</option>
                                         <?php foreach($works as $work): ?>
                                             <option value="<?php echo htmlspecialchars($work['id']); ?>" data-type="<?php echo htmlspecialchars($work['work_type']); ?>"><?php echo htmlspecialchars($work['work_name']); ?></option>
                                         <?php endforeach; ?>
@@ -278,7 +309,7 @@ if ($prog_query) {
                         <!-- Stage Progress Area -->
                         <div class="p-3 flex-grow-1" style="background-color: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0;">
                             <div class="text-center mb-3">
-                                <h5 class="fw-bold mb-2" style="color: #1e293b;">Stage Progress</h5>
+                                <h5 class="fw-bold mb-2" style="color: #1e293b;" data-i18n="spStageProgress">Stage Progress</h5>
                                 <div class="title-underline" style="width: 100px;"></div>
                             </div>
 
@@ -287,7 +318,7 @@ if ($prog_query) {
                                 <div class="d-flex align-items-center mb-3">
                                     <div class="stage-circle me-3 flex-shrink-0">1</div>
                                     <input name="is_completed[0]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(0)">
-                                    <input name="stage_name[0]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <input name="stage_name[0]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" data-i18n="dbStageName" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                     <div class="input-group flex-shrink-0" style="width: 140px;">
                                         <input name="percentage[0]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
                                         <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
@@ -296,7 +327,7 @@ if ($prog_query) {
                                 <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_0">
                                     <div class="row g-3">
                                         <div class="col-md-5">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spUploadLiveImage">Upload Live Image <span class="text-danger">*</span></label>
                                             
                                             <!-- Hidden base64 input -->
                                             <input type="hidden" name="live_image_base64[0]" id="live_image_base64_0" value="">
@@ -305,8 +336,8 @@ if ($prog_query) {
                                             <input type="file" id="gallery_input_0" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 0)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_0">
-                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(0)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
-                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_0').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(0)" data-i18n="spCamera"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_0').click()" data-i18n="spGallery"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
                                             <div id="preview_container_0" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
@@ -315,8 +346,8 @@ if ($prog_query) {
                                             <div id="image_gallery_0" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
-                                            <input type="text" name="remarks[0]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spRemarks">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[0]" class="form-control" placeholder="Enter Remarks" data-i18n="spEnterRemarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                         </div>
                                     </div>
                                 </div>
@@ -327,7 +358,7 @@ if ($prog_query) {
                                 <div class="d-flex align-items-center mb-3">
                                     <div class="stage-circle me-3 flex-shrink-0">2</div>
                                     <input name="is_completed[1]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(1)">
-                                    <input name="stage_name[1]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <input name="stage_name[1]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" data-i18n="dbStageName" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                     <div class="input-group flex-shrink-0" style="width: 140px;">
                                         <input name="percentage[1]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
                                         <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
@@ -336,7 +367,7 @@ if ($prog_query) {
                                 <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_1">
                                     <div class="row g-3">
                                         <div class="col-md-5">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spUploadLiveImage">Upload Live Image <span class="text-danger">*</span></label>
                                             
                                             <!-- Hidden base64 input -->
                                             <input type="hidden" name="live_image_base64[1]" id="live_image_base64_1" value="">
@@ -345,8 +376,8 @@ if ($prog_query) {
                                             <input type="file" id="gallery_input_1" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 1)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_1">
-                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(1)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
-                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_1').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(1)" data-i18n="spCamera"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_1').click()" data-i18n="spGallery"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
                                             <div id="preview_container_1" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
@@ -355,8 +386,8 @@ if ($prog_query) {
                                             <div id="image_gallery_1" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
-                                            <input type="text" name="remarks[1]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spRemarks">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[1]" class="form-control" placeholder="Enter Remarks" data-i18n="spEnterRemarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                         </div>
                                     </div>
                                 </div>
@@ -367,7 +398,7 @@ if ($prog_query) {
                                 <div class="d-flex align-items-center mb-3">
                                     <div class="stage-circle me-3 flex-shrink-0">3</div>
                                     <input name="is_completed[2]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(2)">
-                                    <input name="stage_name[2]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <input name="stage_name[2]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" data-i18n="dbStageName" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                     <div class="input-group flex-shrink-0" style="width: 140px;">
                                         <input name="percentage[2]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
                                         <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
@@ -376,7 +407,7 @@ if ($prog_query) {
                                 <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_2">
                                     <div class="row g-3">
                                         <div class="col-md-5">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spUploadLiveImage">Upload Live Image <span class="text-danger">*</span></label>
                                             
                                             <!-- Hidden base64 input -->
                                             <input type="hidden" name="live_image_base64[2]" id="live_image_base64_2" value="">
@@ -385,8 +416,8 @@ if ($prog_query) {
                                             <input type="file" id="gallery_input_2" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 2)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_2">
-                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(2)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
-                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_2').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(2)" data-i18n="spCamera"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_2').click()" data-i18n="spGallery"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
                                             <div id="preview_container_2" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
@@ -395,8 +426,8 @@ if ($prog_query) {
                                             <div id="image_gallery_2" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
-                                            <input type="text" name="remarks[2]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spRemarks">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[2]" class="form-control" placeholder="Enter Remarks" data-i18n="spEnterRemarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                         </div>
                                     </div>
                                 </div>
@@ -407,7 +438,7 @@ if ($prog_query) {
                                 <div class="d-flex align-items-center mb-2">
                                     <div class="stage-circle me-3 flex-shrink-0">4</div>
                                     <input name="is_completed[3]" class="form-check-input me-3 flex-shrink-0" type="checkbox" value="1" style="width: 22px; height: 22px; margin-top: 0;" onchange="toggleExtraFields(3)">
-                                    <input name="stage_name[3]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                    <input name="stage_name[3]" type="text" class="form-control me-3 flex-grow-1 py-2" placeholder="Stage Name" data-i18n="dbStageName" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                     <div class="input-group flex-shrink-0" style="width: 140px;">
                                         <input name="percentage[3]" type="number" step="0.01" class="form-control py-2" placeholder="Enter" style="border-radius: 8px 0 0 8px; border: 1px solid #cbd5e1;">
                                         <span class="input-group-text bg-white fw-bold" style="border-radius: 0 8px 8px 0; border: 1px solid #cbd5e1; border-left: none; color: #475569;">%</span>
@@ -416,7 +447,7 @@ if ($prog_query) {
                                 <div class="d-none mb-4 ps-5 ms-3" id="extra_fields_3">
                                     <div class="row g-3">
                                         <div class="col-md-5">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Upload Live Image <span class="text-danger">*</span></label>
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spUploadLiveImage">Upload Live Image <span class="text-danger">*</span></label>
                                             
                                             <!-- Hidden base64 input -->
                                             <input type="hidden" name="live_image_base64[3]" id="live_image_base64_3" value="">
@@ -425,8 +456,8 @@ if ($prog_query) {
                                             <input type="file" id="gallery_input_3" accept="image/*" style="display: none;" multiple onchange="handleImageSelection(event, 3)">
                                             
                                             <div class="d-flex gap-2" id="btn_group_3">
-                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(3)"><i class="fa-solid fa-camera me-1"></i> Camera</button>
-                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_3').click()"><i class="fa-solid fa-image me-1"></i> Gallery</button>
+                                                <button type="button" class="btn btn-sm btn-primary flex-grow-1 py-2" style="border-radius: 8px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" onclick="openCamera(3)" data-i18n="spCamera"><i class="fa-solid fa-camera me-1"></i> Camera</button>
+                                                <button type="button" class="btn btn-sm btn-secondary flex-grow-1 py-2" style="border-radius: 8px;" onclick="document.getElementById('gallery_input_3').click()" data-i18n="spGallery"><i class="fa-solid fa-image me-1"></i> Gallery</button>
                                             </div>
                                             
                                             <div id="preview_container_3" class="position-relative d-none" style="width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;">
@@ -435,8 +466,8 @@ if ($prog_query) {
                                             <div id="image_gallery_3" class="d-flex flex-wrap gap-2 mt-2"></div>
                                         </div>
                                         <div class="col-md-7">
-                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;">Remarks <span class="text-danger">*</span></label>
-                                            <input type="text" name="remarks[3]" class="form-control" placeholder="Enter Remarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
+                                            <label class="form-label fw-bold" style="color: #475569; font-size: 13px;" data-i18n="spRemarks">Remarks <span class="text-danger">*</span></label>
+                                            <input type="text" name="remarks[3]" class="form-control" placeholder="Enter Remarks" data-i18n="spEnterRemarks" style="border-radius: 8px; border: 1px solid #cbd5e1;">
                                         </div>
                                     </div>
                                 </div>
@@ -445,8 +476,8 @@ if ($prog_query) {
 
                         <!-- Submit Button -->
                         <div class="d-flex justify-content-center gap-4 mt-4 mb-1">
-                            <button type="reset" class="btn btn-light py-2 fw-bold shadow-sm" style="border-radius: 8px; font-size: 16px; width: 200px; border: 1px solid #cbd5e1; color: #475569;">Reset</button>
-                            <button type="submit" class="btn btn-save py-2 fw-bold shadow-sm" style="border-radius: 8px; font-size: 16px; width: 200px;">Save</button>
+                            <button type="reset" class="btn btn-light py-2 fw-bold shadow-sm" style="border-radius: 8px; font-size: 16px; width: 200px; border: 1px solid #cbd5e1; color: #475569;" data-i18n="btnReset">Reset</button>
+                            <button type="submit" class="btn btn-save py-2 fw-bold shadow-sm" style="border-radius: 8px; font-size: 16px; width: 200px;" data-i18n="btnSave">Save</button>
                         </div>
                         
                         </form>
@@ -469,15 +500,15 @@ if ($prog_query) {
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
       <div class="modal-header bg-dark text-white" style="border-radius: 16px 16px 0 0;">
-        <h5 class="modal-title" id="cameraModalLabel"><i class="fa-solid fa-camera"></i> Take Live Photo</h5>
+        <h5 class="modal-title" id="cameraModalLabel" data-i18n="spTakeLivePhoto"><i class="fa-solid fa-camera"></i> Take Live Photo</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body text-center p-0 bg-black position-relative" style="min-height: 300px; display: flex; align-items: center; justify-content: center;">
         <video id="camera_video" autoplay playsinline style="width: 100%; max-height: 70vh; display: block; object-fit: contain;"></video>
       </div>
       <div class="modal-footer justify-content-center bg-dark">
-        <button type="button" class="btn btn-secondary py-2 px-4" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary py-2 px-4" onclick="captureFromVideo()" style="background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;"><i class="fa-solid fa-camera me-1"></i> Capture</button>
+        <button type="button" class="btn btn-secondary py-2 px-4" data-bs-dismiss="modal" data-i18n="btnCancel">Cancel</button>
+        <button type="button" class="btn btn-primary py-2 px-4" onclick="captureFromVideo()" style="background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); border: none;" data-i18n="btnCapture"><i class="fa-solid fa-camera me-1"></i> Capture</button>
       </div>
     </div>
   </div>
@@ -535,6 +566,7 @@ if ($prog_query) {
     function validateForm(event) {
         var isValid = true;
         var hasCheckedStage = false;
+        const lang = localStorage.getItem('hmLang') || 'eng';
 
         for (var i = 0; i < 4; i++) {
             var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
@@ -554,8 +586,8 @@ if ($prog_query) {
             event.preventDefault();
             Swal.fire({
                 icon: 'error',
-                title: 'Missing Image',
-                text: 'Please upload a Live Image for the selected stage before submitting.'
+                title: lang === 'mar' ? 'छायाचित्र आवश्यक' : 'Missing Image',
+                text: lang === 'mar' ? 'कृपया सबमिट करण्यापूर्वी निवडलेल्या टप्प्यासाठी थेट छायाचित्र अपलोड करा.' : 'Please upload a Live Image for the selected stage before submitting.'
             });
             return false;
         }
@@ -573,8 +605,8 @@ if ($prog_query) {
                 event.preventDefault();
                 Swal.fire({
                     icon: 'warning',
-                    title: 'No Stage Selected',
-                    text: 'Please check at least one stage to update its progress.'
+                    title: lang === 'mar' ? 'कोणताही टप्पा निवडला नाही' : 'No Stage Selected',
+                    text: lang === 'mar' ? 'कृपया कामाची प्रगती अपडेट करण्यासाठी किमान एक टप्पा निवडा.' : 'Please check at least one stage to update its progress.'
                 });
                 return false;
             }
@@ -853,56 +885,43 @@ if ($prog_query) {
                     if (stageInput && stages[i]) stageInput.value = stages[i];
                     if (percentInput && percentages[i]) percentInput.value = percentages[i];
                     
-                    // Check if already submitted
-                    if (existingProgress[selectedWorkId] && existingProgress[selectedWorkId][i + 1]) {
-                        var p = existingProgress[selectedWorkId][i + 1];
-                        if (p.is_completed == "1") {
-                            var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
-                            if (checkbox) { checkbox.checked = true; checkbox.disabled = true; }
-                            if (percentInput) percentInput.readOnly = true;
-                            if (stageInput) stageInput.readOnly = true;
-                            
-                            var extraFields = document.getElementById('extra_fields_' + i);
-                            if (extraFields) { extraFields.classList.remove('d-none'); extraFields.classList.add('d-block'); }
-                            
-                            var btnGroup = document.getElementById('btn_group_' + i);
-                            if (btnGroup) btnGroup.classList.add('d-none');
-                            
-                            var gallery = document.getElementById('image_gallery_' + i);
-                            if (gallery) gallery.innerHTML = '';
-                            
-                            var previewContainer = document.getElementById('preview_container_' + i);
-                            if (previewContainer) {
-                                previewContainer.classList.remove('d-none');
-                                previewContainer.innerHTML = '<div class="alert alert-success m-0 py-2 text-center" style="border-radius: 8px;"><i class="fa-solid fa-check-circle me-2"></i> Stage Already Submitted</div>';
-                            }
-                            
-                            var remarksInput = document.querySelector('input[name="remarks[' + i + ']"]');
-                            if (remarksInput) {
-                                remarksInput.value = p.remarks || 'No remarks provided';
-                                remarksInput.readOnly = true;
-                            }
-                        }
+            // Check if already submitted
+            if (existingProgress[selectedWorkId] && existingProgress[selectedWorkId][i + 1]) {
+                var p = existingProgress[selectedWorkId][i + 1];
+                if (p.is_completed == "1") {
+                    var checkbox = document.querySelector('input[name="is_completed[' + i + ']"]');
+                    if (checkbox) { checkbox.checked = true; checkbox.disabled = true; }
+                    if (percentInput) percentInput.readOnly = true;
+                    if (stageInput) stageInput.readOnly = true;
+                    
+                    var extraFields = document.getElementById('extra_fields_' + i);
+                    if (extraFields) { extraFields.classList.remove('d-none'); extraFields.classList.add('d-block'); }
+                    
+                    var btnGroup = document.getElementById('btn_group_' + i);
+                    if (btnGroup) btnGroup.classList.add('d-none');
+                    
+                    var gallery = document.getElementById('image_gallery_' + i);
+                    if (gallery) gallery.innerHTML = '';
+                    
+                    var previewContainer = document.getElementById('preview_container_' + i);
+                    if (previewContainer) {
+                        previewContainer.classList.remove('d-none');
+                        const submittedText = lang === 'mar' ? 'टप्पा आधीच सबमिट केला आहे' : 'Stage Already Submitted';
+                        previewContainer.innerHTML = '<div class="alert alert-success m-0 py-2 text-center" style="border-radius: 8px;"><i class="fa-solid fa-check-circle me-2"></i> ' + submittedText + '</div>';
                     }
-                } else {
-                    if (row) row.classList.add('d-none'); // Hide unconfigured row
+                    
+                    var remarksInput = document.querySelector('input[name="remarks[' + i + ']"]');
+                    if (remarksInput) {
+                        remarksInput.value = p.remarks || (lang === 'mar' ? 'कोणताही शेरा दिला नाही' : 'No remarks provided');
+                        remarksInput.readOnly = true;
+                    }
                 }
             }
         } else {
-            // Not configured by CEO yet
-            for (var i = 0; i < 4; i++) {
-                var row = document.getElementById('stage_row_' + i);
-                if (row) row.classList.add('d-none'); // hide all if not configured
-            }
-            
-            Swal.fire({
-                icon: 'warning',
-                title: 'Not Configured',
-                text: 'The stages for this work have not been created by the CEO yet.',
-                confirmButtonColor: '#6a1b9a'
-            });
+            if (row) row.classList.add('d-none'); // Hide unconfigured row
         }
     }
+<<<<<<< HEAD
 
     document.addEventListener("DOMContentLoaded", function() {
         <?php if(isset($_GET['work_id'])): ?>
@@ -934,6 +953,23 @@ if ($prog_query) {
             }
         <?php endif; ?>
     });
+=======
+} else {
+    // Not configured by CEO yet
+    for (var i = 0; i < 4; i++) {
+        var row = document.getElementById('stage_row_' + i);
+        if (row) row.classList.add('d-none'); // hide all if not configured
+    }
+    
+    Swal.fire({
+        icon: 'warning',
+        title: lang === 'mar' ? 'कॉन्फिगर केलेले नाही' : 'Not Configured',
+        text: lang === 'mar' ? 'या कामाचे टप्पे अद्याप मुख्य कार्यकारी अधिकाऱ्यांनी (CEO) तयार केलेले नाहीत.' : 'The stages for this work have not been created by the CEO yet.',
+        confirmButtonColor: '#6a1b9a'
+    });
+}
+    }
+>>>>>>> b4087e1d44f3a310ceba70af9617672e70e02f74
 </script>
 </body>
 </html>
