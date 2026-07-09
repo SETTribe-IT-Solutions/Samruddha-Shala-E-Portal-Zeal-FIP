@@ -20,32 +20,78 @@ $db_pass = "Sam_shalaEportal@2026";
 $db_name = "u196817721_S_shalaEportal";
 $conn = mysqli_connect($host, $db_user, $db_pass, $db_name);
 
-$total_works = 0;
-$completed_works = 0;
-$pending_works = 0;
+$total_schools = 0;
+$total_budget = 0;
 $alerts_count = 0;
 
+// HM Work Progress Variables
+$total_hm_works = 0;
+$completed_hm_works = 0;
+$inprogress_hm_works = 0;
+$pending_hm_works = 0;
+
 if ($conn) {
-    $res = mysqli_query($conn, "SELECT COUNT(*) as cnt FROM work_master");
+    // Total Schools
+    $res = mysqli_query($conn, "SELECT COUNT(DISTINCT school_name) as cnt FROM talukas_school_data WHERE is_active = 1");
     if ($res && $row = mysqli_fetch_assoc($res)) {
-        $total_works = $row['cnt'];
+        $total_schools = $row['cnt'];
     }
     
-    $res = mysqli_query($conn, "SELECT COUNT(*) as cnt FROM work_master WHERE status = 'Completed'");
+    // Total Budget
+    $res = mysqli_query($conn, "SELECT SUM(sanctioned_amount) as total FROM amount_utilization");
     if ($res && $row = mysqli_fetch_assoc($res)) {
-        $completed_works = $row['cnt'];
+        $total_budget = $row['total'];
     }
-    
-    $res = mysqli_query($conn, "SELECT COUNT(*) as cnt FROM work_master WHERE status = 'Pending'");
-    if ($res && $row = mysqli_fetch_assoc($res)) {
-        $pending_works = $row['cnt'];
-    }
-    
+
+    // Alerts Count
     $res = mysqli_query($conn, "SELECT COUNT(*) as cnt FROM work_master WHERE status IN ('Delayed', 'Blocked')");
     if ($res && $row = mysqli_fetch_assoc($res)) {
         $alerts_count = $row['cnt'];
     }
+
+    // HM Works Progress logic
+    $hm_query = "
+        SELECT 
+            COALESCE(SUM(p.progress_percentage), 0) as total_percent
+        FROM (
+            SELECT MIN(id) as id 
+            FROM talukas_school_data 
+            WHERE work_name IS NOT NULL AND work_name != '' 
+            GROUP BY TRIM(work_name), TRIM(work_type)
+        ) as unique_works
+        JOIN talukas_school_data t ON t.id = unique_works.id
+        LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
+        GROUP BY t.id, t.work_type, t.work_name
+    ";
+    $hm_result = mysqli_query($conn, $hm_query);
+    if ($hm_result) {
+        while($row = mysqli_fetch_assoc($hm_result)) {
+            $percent = (float)$row['total_percent'];
+            if ($percent >= 100) {
+                $completed_hm_works++;
+            } elseif ($percent > 0) {
+                $inprogress_hm_works++;
+            } else {
+                $pending_hm_works++;
+            }
+            $total_hm_works++;
+        }
+    }
+
+    // Fetch latest Notification / HM Reply
+    $notif_query = "SELECT hm_reply, message, school_name, updated_date FROM reminder_blocker WHERE hm_reply IS NOT NULL AND hm_reply != '' ORDER BY updated_date DESC LIMIT 5";
+    $notif_res = mysqli_query($conn, $notif_query);
+    $notifications = [];
+    if ($notif_res) {
+        while ($row = mysqli_fetch_assoc($notif_res)) {
+            $notifications[] = $row;
+        }
+    }
 }
+
+$completed_pct = $total_hm_works > 0 ? round(($completed_hm_works / $total_hm_works) * 100) : 0;
+$inprogress_pct = $total_hm_works > 0 ? round(($inprogress_hm_works / $total_hm_works) * 100) : 0;
+$pending_pct = $total_hm_works > 0 ? round(($pending_hm_works / $total_hm_works) * 100) : 0;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -74,55 +120,85 @@ if ($conn) {
         margin: 0;
     }
     
-    /* Top KPI Cards */
+    /* Top KPI Cards (4D Style) */
     .kpi-card {
-        background: #fff;
-        border-radius: 12px;
-        padding: 16px;
-        border: 1px solid #f1f5f9;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        background: linear-gradient(145deg, #ffffff, #f0f0f0);
+        border: none;
+        border-radius: 20px;
+        padding: 16px 12px;
+        box-shadow:  8px 8px 16px #e6e6e6, -8px -8px 16px #ffffff, inset 0px 2px 3px rgba(255,255,255,0.6);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        position: relative;
+        overflow: hidden;
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 12px;
         height: 100%;
     }
+    .kpi-card:hover {
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 12px 12px 20px #e6e6e6, -12px -12px 20px #ffffff, inset 0px 2px 3px rgba(255,255,255,0.6);
+    }
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: -100%; width: 50%; height: 100%;
+        background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 100%);
+        transform: skewX(-25deg);
+        animation: shine 6s infinite;
+    }
+    @keyframes shine { 0% { left: -100%; } 20% { left: 200%; } 100% { left: 200%; } }
+    
+    .kpi-card.kpi-blue { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; box-shadow: 0 10px 20px rgba(0, 242, 254, 0.3), inset 0 2px 4px rgba(255,255,255,0.4); }
+    .kpi-card.kpi-purple { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 10px 20px rgba(118, 75, 162, 0.3), inset 0 2px 4px rgba(255,255,255,0.4); }
+    .kpi-card.kpi-orange { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); color: white; box-shadow: 0 10px 20px rgba(253, 160, 133, 0.3), inset 0 2px 4px rgba(255,255,255,0.4); }
+    .kpi-card.kpi-green { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; box-shadow: 0 10px 20px rgba(56, 249, 215, 0.3), inset 0 2px 4px rgba(255,255,255,0.4); }
+    .kpi-card.kpi-red { background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%); color: white; box-shadow: 0 10px 20px rgba(255, 8, 68, 0.3), inset 0 2px 4px rgba(255,255,255,0.4); }
+    
+    .kpi-card[class*="kpi-"] .kpi-info h6, .kpi-card[class*="kpi-"] .kpi-info h3 { color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.2); margin: 0; margin-top: 4px; }
+    .kpi-card[class*="kpi-"] .kpi-info h6 { margin-top: 0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; white-space: normal; line-height: 1.3; }
+    .kpi-card[class*="kpi-"] .kpi-icon-wrap { background: rgba(255,255,255,0.2); backdrop-filter: blur(5px); color: #fff; box-shadow: 0 4px 8px rgba(0,0,0,0.1), inset 0 2px 4px rgba(255,255,255,0.3); }
+
     .kpi-icon-wrap {
-        width: 48px;
-        height: 48px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 20px;
+        font-size: 18px;
         flex-shrink: 0;
     }
     .kpi-info h6 {
         margin: 0;
-        font-size: 13px;
+        font-size: 11px;
         color: #64748b;
         font-weight: 500;
+        white-space: normal;
+        line-height: 1.3;
     }
     .kpi-info h3 {
-        margin: 4px 0 0 0;
-        font-size: 24px;
+        margin: 2px 0 0 0;
+        font-size: 20px;
         font-weight: 700;
         color: #0f172a;
     }
 
-    /* Colors for KPI cards */
-    .bg-light-blue { background-color: #e0f2fe; color: #0284c7; }
-    .bg-light-purple { background-color: #f3e8ff; color: #9333ea; }
-    .bg-light-orange { background-color: #ffedd5; color: #ea580c; }
-    .bg-light-green { background-color: #dcfce7; color: #16a34a; }
-
-    /* Standard Card */
+    /* Standard Card (4D Graph view) */
     .std-card {
         background: #fff;
-        border-radius: 16px;
-        border: 1px solid #f1f5f9;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+        border-radius: 20px;
+        border: 1px solid rgba(255,255,255,0.4);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05), 0 5px 15px rgba(0,0,0,0.03), inset 0 2px 4px rgba(255,255,255,0.5);
         padding: 24px;
         height: 100%;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.3s ease;
+    }
+    .std-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 10px 20px rgba(0,0,0,0.04), inset 0 2px 4px rgba(255,255,255,0.5);
     }
     .std-card-title {
         font-size: 16px;
@@ -137,7 +213,8 @@ if ($conn) {
     /* Chart Containers */
     .chart-container {
         position: relative;
-        height: 250px;
+        flex-grow: 1;
+        min-height: 250px;
         width: 100%;
     }
     .donut-inner-text {
@@ -221,6 +298,80 @@ if ($conn) {
         padding: 8px 16px;
         border: none;
         border-radius: 6px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-refresh:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Title Background Palette */
+    .title-wrapper {
+        background: #fff;
+        padding: 12px 24px;
+        border-radius: 16px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.03), inset 0 2px 4px rgba(255,255,255,0.6);
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    /* Language Toggle Switch */
+    .lang-switch { position: relative; width: 100px; height: 36px; margin-right: 16px; }
+    .lang-switch input { display: none; }
+    .lang-slider {
+        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        background: #f1f5f9; border-radius: 36px; cursor: pointer;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 10px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;
+    }
+    .lang-slider span { font-size: 12px; font-weight: 700; z-index: 2; color: #64748b; transition: color 0.3s; }
+    .lang-slider .lang-en { color: #fff; }
+    .lang-knob {
+        position: absolute; height: 28px; width: 48px; left: 4px; bottom: 3px;
+        background: linear-gradient(135deg, #6420a5 0%, #efbc4d 100%);
+        border-radius: 28px; transition: 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); z-index: 1;
+        box-shadow: 0 2px 6px rgba(100, 32, 165, 0.4);
+    }
+    .lang-switch input:checked + .lang-slider .lang-knob { transform: translateX(44px); }
+    .lang-switch input:checked + .lang-slider .lang-en { color: #64748b; }
+    .lang-switch input:checked + .lang-slider .lang-mr { color: #fff; }
+
+    /* Removed prevent scrolling CSS */
+    .notification-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    .notif-item {
+        padding: 12px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .notif-item:last-child {
+        border-bottom: none;
+    }
+    .notif-school {
+        font-size: 13px;
+        font-weight: 600;
+        color: #3b82f6;
+        margin-bottom: 4px;
+    }
+    .notif-msg {
+        font-size: 14px;
+        color: #1e293b;
+        margin-bottom: 6px;
+    }
+    .notif-reply {
+        font-size: 13px;
+        color: #10b981;
+        background: #dcfce7;
+        padding: 6px 10px;
+        border-radius: 6px;
+        display: inline-block;
+    }
+    .notif-date {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-top: 6px;
     }
 </style>
 </head>
@@ -242,69 +393,79 @@ if ($conn) {
         <div class="main-content">
             
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <div class="d-flex align-items-center">
-                    <button class="btn btn-light d-lg-none shadow-sm border-0 d-flex justify-content-center align-items-center me-3" style="width: 44px; height: 44px; background: linear-gradient(135deg, #6420a5 0%, #efbc4d 100%); color: white; border-radius: 12px;" type="button" id="menuToggle" aria-label="Toggle Sidebar">
+                <div class="title-wrapper">
+                    <button class="btn btn-light d-lg-none shadow-sm border-0 d-flex justify-content-center align-items-center" style="width: 44px; height: 44px; background: linear-gradient(135deg, #6420a5 0%, #efbc4d 100%); color: white; border-radius: 12px;" type="button" id="menuToggle" aria-label="Toggle Sidebar">
                         <i class="fa-solid fa-bars fs-5"></i>
                     </button>
                     <h2 class="header-title">Dashboard</h2>
                 </div>
-                <button class="btn-refresh shadow-sm" onclick="location.reload();"><i class="fa-solid fa-rotate me-2"></i> Refresh Data</button>
+                <div class="d-flex align-items-center">
+                    <div class="lang-switch">
+                        <input type="checkbox" id="langToggle">
+                        <label for="langToggle" class="lang-slider">
+                            <span class="lang-en">ENG</span>
+                            <span class="lang-mr">मराठी</span>
+                            <div class="lang-knob"></div>
+                        </label>
+                    </div>
+                    <button class="btn-refresh shadow-sm" onclick="location.reload();"><i class="fa-solid fa-rotate me-2"></i> Refresh Data</button>
+                </div>
             </div>
 
             <!-- Top Cards -->
             <div class="row row-cols-1 row-cols-md-2 row-cols-xl-5 g-3 mb-4">
                 <div class="col">
-                    <div class="kpi-card">
-                        <div class="kpi-icon-wrap bg-light-blue"><i class="fa-solid fa-school"></i></div>
+                    <div class="kpi-card kpi-blue">
+                        <div class="kpi-icon-wrap"><i class="fa-solid fa-school"></i></div>
                         <div class="kpi-info">
                             <h6>Total Schools</h6>
-                            <h3>2</h3>
+                            <h3><?php echo $total_schools ?: 0; ?></h3>
                         </div>
                     </div>
                 </div>
                 <div class="col">
-                    <div class="kpi-card">
-                        <div class="kpi-icon-wrap bg-light-purple"><i class="fa-solid fa-list"></i></div>
+                    <div class="kpi-card kpi-purple">
+                        <div class="kpi-icon-wrap"><i class="fa-solid fa-list"></i></div>
                         <div class="kpi-info">
                             <h6>Total Works</h6>
-                            <h3><?php echo $total_works ?: 2; ?></h3>
+                            <h3><?php echo $total_hm_works ?: 0; ?></h3>
                         </div>
                     </div>
                 </div>
                 <div class="col">
-                    <div class="kpi-card">
-                        <div class="kpi-icon-wrap bg-light-blue"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                    <div class="kpi-card kpi-orange">
+                        <div class="kpi-icon-wrap"><i class="fa-solid fa-indian-rupee-sign"></i></div>
                         <div class="kpi-info">
                             <h6>Total Budget</h6>
-                            <h3>₹20,000</h3>
+                            <h3>₹<?php echo number_format($total_budget); ?></h3>
                         </div>
                     </div>
                 </div>
                 <div class="col">
-                    <div class="kpi-card">
-                        <div class="kpi-icon-wrap bg-light-orange"><i class="fa-solid fa-bell"></i></div>
+                    <div class="kpi-card kpi-red">
+                        <div class="kpi-icon-wrap"><i class="fa-solid fa-bell"></i></div>
                         <div class="kpi-info">
                             <h6>Total Alerts</h6>
-                            <h3><?php echo $alerts_count ?: 2; ?></h3>
+                            <h3><?php echo $alerts_count ?: 0; ?></h3>
                         </div>
                     </div>
                 </div>
                 <div class="col">
-                    <div class="kpi-card">
-                        <div class="kpi-icon-wrap bg-light-green"><i class="fa-solid fa-circle-check"></i></div>
+                    <div class="kpi-card kpi-green">
+                        <div class="kpi-icon-wrap"><i class="fa-solid fa-circle-check"></i></div>
                         <div class="kpi-info">
-                            <h6>Total Approvals</h6>
-                            <h3>0</h3>
+                            <h6>Completed Works</h6>
+                            <h3><?php echo $completed_hm_works ?: 0; ?></h3>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="row g-4">
+            <div class="row g-4 mb-3">
                 <!-- Left Main Section -->
                 <div class="col-xl-8">
                     
-                    <div class="row g-3 mb-4">
+                    <div class="row g-3">
                         <div class="col-md-7">
                             <div class="std-card">
                                 <div class="custom-legend float-end mb-0">
@@ -313,7 +474,7 @@ if ($conn) {
                                     <div class="legend-item"><div class="legend-color bg-danger"></div> Pending</div>
                                 </div>
                                 <h5 class="std-card-title">Work Completion Overview</h5>
-                                <div class="chart-container" style="height: 280px;">
+                                <div class="chart-container">
                                     <canvas id="barChart"></canvas>
                                 </div>
                             </div>
@@ -321,74 +482,28 @@ if ($conn) {
                         <div class="col-md-5">
                             <div class="std-card">
                                 <h5 class="std-card-title">Overall Progress</h5>
-                                <div class="chart-container" style="height: 220px;">
+                                <div class="chart-container">
                                     <canvas id="donutChart"></canvas>
                                     <div class="donut-inner-text">
-                                        <h2>38%</h2>
+                                        <h2><?php echo $completed_pct; ?>%</h2>
                                         <span>Completed</span>
                                     </div>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center mt-3 px-2">
-                                    <div style="font-size: 13px; color: #1e293b; font-weight: 500;">Completed</div>
-                                    <div style="font-size: 13px; color: #1e293b; font-weight: 500;">0%</div>
-                                </div>
-                                <div class="progress-bar-custom mx-2 mb-3" style="height: 4px; background: #e2e8f0;"></div>
-                                
-                                <div class="d-flex justify-content-between align-items-center px-2">
-                                    <div style="font-size: 13px; color: #1e293b; font-weight: 500;">Pending</div>
-                                    <div style="font-size: 13px; color: #1e293b; font-weight: 500;">100%</div>
-                                </div>
-                                <div class="progress-bar-custom mx-2 mb-1" style="height: 4px; background: #e2e8f0;">
-                                    <div class="progress-fill bg-orange" style="width: 100%; background: #f97316;"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="std-card">
-                                <h5 class="std-card-title"><i class="fa-solid fa-clock-rotate-left text-secondary"></i> Recent Activities</h5>
-                                <div class="mt-3">
-                                    <div class="activity-item">
-                                        <div class="activity-dot"></div>
-                                        <div class="activity-text">
-                                            <p>Shrimati. Kavita Shinde</p>
-                                            <span>Logged in successfully</span>
-                                        </div>
-                                        <div class="activity-check"><i class="fa-solid fa-check"></i></div>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mt-3 px-2">
+                                        <div style="font-size: 13px; color: #1e293b; font-weight: 500;">Completed</div>
+                                        <div style="font-size: 13px; color: #1e293b; font-weight: 500;"><?php echo $completed_pct; ?>%</div>
                                     </div>
-                                    <!-- Additional mock items if needed -->
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="std-card">
-                                <h5 class="std-card-title"><i class="fa-solid fa-building-user text-secondary"></i> Work Progress Status</h5>
-                                <div class="mt-4">
-                                    <div class="progress-item">
-                                        <div class="progress-header">
-                                            <div>
-                                                <p>Shrimati. Kavita Shinde</p>
-                                                <span>(Dindori)</span>
-                                            </div>
-                                            <span class="pct">60%</span>
-                                        </div>
-                                        <div class="progress-bar-custom">
-                                            <div class="progress-fill" style="width: 60%;"></div>
-                                        </div>
+                                    <div class="progress-bar-custom mx-2 mb-3" style="height: 4px; background: #e2e8f0;">
+                                        <div class="progress-fill bg-success" style="width: <?php echo $completed_pct; ?>%; background: #10b981;"></div>
                                     </div>
-                                    <div class="progress-item">
-                                        <div class="progress-header">
-                                            <div>
-                                                <p>Shrimati. Savita Ghatte</p>
-                                                <span>(Peth)</span>
-                                            </div>
-                                            <span class="pct">28%</span>
-                                        </div>
-                                        <div class="progress-bar-custom">
-                                            <div class="progress-fill" style="width: 28%;"></div>
-                                        </div>
+                                    
+                                    <div class="d-flex justify-content-between align-items-center px-2">
+                                        <div style="font-size: 13px; color: #1e293b; font-weight: 500;">Pending & In Progress</div>
+                                        <div style="font-size: 13px; color: #1e293b; font-weight: 500;"><?php echo 100 - $completed_pct; ?>%</div>
+                                    </div>
+                                    <div class="progress-bar-custom mx-2 mb-1" style="height: 4px; background: #e2e8f0;">
+                                        <div class="progress-fill bg-orange" style="width: <?php echo 100 - $completed_pct; ?>%; background: #f97316;"></div>
                                     </div>
                                 </div>
                             </div>
@@ -399,37 +514,29 @@ if ($conn) {
 
                 <!-- Right Sidebar -->
                 <div class="col-xl-4">
-                    <div class="std-card mb-4" style="height: auto;">
-                        <h5 class="std-card-title" style="font-size: 15px;">Notifications (0)</h5>
-                        <div class="text-center py-4 text-muted" style="font-size: 13px;">
-                            No new notifications
+                    <div class="std-card">
+                        <h5 class="std-card-title" style="font-size: 15px;">Notifications & Replies (<?php echo count($notifications); ?>)</h5>
+                        
+                        <div class="notification-list">
+                            <?php if(count($notifications) > 0): ?>
+                                <?php foreach($notifications as $notif): ?>
+                                    <div class="notif-item">
+                                        <div class="notif-school"><i class="fa-solid fa-school me-1"></i> <?php echo htmlspecialchars($notif['school_name']); ?></div>
+                                        <div class="notif-msg"><i class="fa-solid fa-circle-info text-secondary me-1"></i> <?php echo htmlspecialchars($notif['message']); ?></div>
+                                        <div class="notif-reply">
+                                            <i class="fa-solid fa-reply me-1"></i> HM: <?php echo htmlspecialchars($notif['hm_reply']); ?>
+                                        </div>
+                                        <div class="notif-date"><?php echo date('d M Y, h:i A', strtotime($notif['updated_date'])); ?></div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="text-center py-4 text-muted" style="font-size: 13px;">
+                                    No new notifications or blocker replies.
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
 
-                    <div class="std-card mb-4" style="height: auto;">
-                        <div class="reminder-badge">
-                            <i class="fa-solid fa-bell"></i> Reminder
-                        </div>
-                        <div class="reminder-date">01-07-2026, 10:30 AM</div>
-                        <div class="reminder-tag">Work Completion</div>
-                        <div class="reminder-title">School Building</div>
-                        <div class="reminder-desc">
-                            Priority: This work has not been updated in 15 days. Please update.
-                        </div>
-                        <div class="reminder-sender">
-                            Savita Ghatte <i class="fa-solid fa-angle-right mt-1"></i>
-                        </div>
-                    </div>
-
-                    <div class="std-card" style="height: auto;">
-                        <h5 class="std-card-title" style="font-size: 15px;">Quick Links</h5>
-                        <div class="mt-3">
-                            <a href="#" class="d-block btn-quicklink ql-blue text-decoration-none">Add New Work</a>
-                            <a href="sachiv_work_master.php" class="d-block btn-quicklink ql-purple text-decoration-none">Work List</a>
-                            <a href="#" class="d-block btn-quicklink ql-green text-decoration-none">Reports</a>
-                            <a href="#" class="d-block btn-quicklink ql-orange text-decoration-none">Settings</a>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -476,7 +583,7 @@ document.addEventListener("DOMContentLoaded", function () {
         data: {
             labels: ['Completed', 'In Progress', 'Pending'],
             datasets: [{
-                data: [0, 0, 80],
+                data: [<?php echo $completed_hm_works; ?>, <?php echo $inprogress_hm_works; ?>, <?php echo $pending_hm_works; ?>],
                 backgroundColor: [
                     '#10b981', // green
                     '#3b82f6', // blue
@@ -493,17 +600,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 legend: { display: false },
                 tooltip: {
                     callbacks: {
-                        label: function(context) { return context.raw + '%'; }
+                        label: function(context) { return context.raw + ' Works'; }
                     }
                 }
             },
             scales: {
                 y: {
                     beginAtZero: true,
-                    max: 100,
                     ticks: {
-                        stepSize: 25,
-                        callback: function(value) { return value + '%'; }
+                        stepSize: 1,
+                        callback: function(value) { return value; }
                     },
                     border: { display: false },
                     grid: {
@@ -524,9 +630,9 @@ document.addEventListener("DOMContentLoaded", function () {
     new Chart(donutCtx, {
         type: 'doughnut',
         data: {
-            labels: ['Completed', 'Pending'],
+            labels: ['Completed', 'Pending & In Progress'],
             datasets: [{
-                data: [38, 62],
+                data: [<?php echo $completed_pct; ?>, <?php echo 100 - $completed_pct; ?>],
                 backgroundColor: ['#3b82f6', '#f1f5f9'],
                 borderWidth: 0,
                 cutout: '80%'
@@ -541,6 +647,25 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     });
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    const langToggle = document.getElementById('langToggle');
+    if(langToggle) {
+        // Initialize switch based on global preference
+        const currentLang = localStorage.getItem('site_lang') || 'en';
+        langToggle.checked = (currentLang === 'mr');
+        
+        langToggle.addEventListener('change', function() {
+            const newLang = this.checked ? 'mr' : 'en';
+            localStorage.setItem('site_lang', newLang);
+            if(typeof doGTranslate === 'function') {
+                doGTranslate('en|' + newLang);
+            } else {
+                location.reload();
+            }
+        });
+    }
 });
 </script>
 </body>

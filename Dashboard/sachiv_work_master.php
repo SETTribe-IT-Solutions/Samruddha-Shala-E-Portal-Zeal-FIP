@@ -23,7 +23,29 @@ $taluka_schools = [];
 $hm_replies = [];
 
 if ($conn) {
-    $query = "SELECT * FROM talukas_school_data ORDER BY id ASC";
+    $query = "
+        SELECT 
+            t.id as work_id,
+            t.taluka_name,
+            t.school_name,
+            t.taluka_name_mr,
+            t.school_name_mr,
+            t.work_type,
+            t.work_name,
+            COALESCE(SUM(p.progress_percentage), 0) as total_percent,
+            MIN(DATE(p.updated_date)) as first_update_date,
+            DATEDIFF(CURRENT_DATE(), MIN(DATE(p.updated_date))) as active_duration_days
+        FROM (
+            SELECT MIN(id) as id 
+            FROM talukas_school_data 
+            WHERE work_name IS NOT NULL AND work_name != '' 
+            GROUP BY TRIM(work_name), TRIM(work_type), TRIM(taluka_name), TRIM(school_name)
+        ) as unique_works
+        JOIN talukas_school_data t ON t.id = unique_works.id
+        LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
+        GROUP BY t.id, t.taluka_name, t.school_name, t.work_type, t.work_name
+        ORDER BY t.id ASC
+    ";
     $res = mysqli_query($conn, $query);
     if ($res) {
         $index = 0;
@@ -49,20 +71,20 @@ if ($conn) {
                 }
             }
             
-            // Mock Status Data to match image exactly
-            if ($index % 3 == 0) {
-                $row['mock_status'] = "In Progress";
-                $row['duration_days'] = 1;
-                $row['overdue_days'] = 0;
-            } elseif ($index % 3 == 1) {
+            $percent = (float)$row['total_percent'];
+            if ($percent >= 100) {
                 $row['mock_status'] = "Completed";
-                $row['duration_days'] = 119;
-                $row['overdue_days'] = 16;
+            } elseif ($percent > 0) {
+                $row['mock_status'] = "In Progress";
             } else {
                 $row['mock_status'] = "Pending";
-                $row['duration_days'] = 5;
-                $row['overdue_days'] = 0;
             }
+            
+            $duration = is_numeric($row['active_duration_days']) ? $row['active_duration_days'] : 0;
+            if ($percent > 0 && $duration == 0) $duration = 1;
+            
+            $row['duration_days'] = $duration;
+            $row['overdue_days'] = 0;
             
             $wtype = ($row['work_type'] == 'CIVILIAN' || empty($row['work_type'])) ? 'CIVILIAN' : $row['work_type'];
             $row['display_wtype'] = $wtype;
@@ -142,53 +164,6 @@ $count_total = count($works);
                         <i class="fa-solid fa-bars fs-5"></i>
                     </button>
                     <h3 class="page-title m-0">Work Master</h3>
-                    <div class="position-absolute end-0 d-flex gap-2 align-items-center">
-                        <div class="dropdown">
-                            <button class="btn btn-light shadow-sm position-relative d-flex justify-content-center align-items-center" type="button" id="bellDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 50%; width: 40px; height: 40px; border: 1px solid #e2e8f0;" onclick="markRepliesRead()">
-                                <i class="fa-solid fa-bell text-warning fs-5"></i>
-                                <span id="bellBadge" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="display: <?php echo ($unread_count > 0) ? 'block' : 'none'; ?>;">
-                                    <span class="visually-hidden">New alerts</span>
-                                </span>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-lg" aria-labelledby="bellDropdown" style="width: 320px; border-radius: 12px; border: none;">
-                                <li class="px-3 py-2 border-bottom fw-bold" style="color: #6a1b9a;">HM Replies (Recent)</li>
-                                <?php
-                                if (count($hm_replies) > 0) {
-                                    foreach ($hm_replies as $reply) {
-                                        $s_name = htmlspecialchars($reply['school_name'] ?? 'Unknown School');
-                                        $type = htmlspecialchars($reply['type'] ?? 'Reply');
-                                        $msg = htmlspecialchars($reply['hm_reply']);
-                                        $time = $reply['updated_date'] ? date('d M, h:i A', strtotime($reply['updated_date'])) : 'Recently';
-                                        $badge_class = ($type == 'Blocker') ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success';
-                                        
-                                        echo '<li>
-                                                <a class="dropdown-item py-2 border-bottom" href="#">
-                                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                                        <small class="text-muted"><i class="fa-solid fa-school me-1"></i> '.$s_name.'</small>
-                                                        <span class="badge '.$badge_class.'" style="font-size: 10px;">RE: '.$type.'</span>
-                                                    </div>
-                                                    <p class="mb-0 text-dark" style="font-size: 13px; white-space: normal;">"'.$msg.'"</p>
-                                                    <small class="text-muted" style="font-size: 10px;">'.$time.'</small>
-                                                </a>
-                                              </li>';
-                                    }
-                                } else {
-                                    echo '<li><div class="dropdown-item py-3 text-center text-muted"><i class="fa-solid fa-check-circle mb-2 fs-4 text-success d-block"></i> No new replies</div></li>';
-                                }
-                                ?>
-                                <li><a class="dropdown-item text-center fw-bold py-2" href="#" style="font-size: 12px; color: #6a1b9a;">View All Replies</a></li>
-                            </ul>
-                        </div>
-                        <div class="dropdown">
-                            <button class="btn btn-light shadow-sm position-relative d-flex justify-content-center align-items-center" type="button" id="langDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 50%; width: 40px; height: 40px; border: 1px solid #e2e8f0;" title="Select Language">
-                                <i class="fa-solid fa-language" style="color: #6a1b9a; font-size: 1.2rem;"></i>
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-lg" aria-labelledby="langDropdown" style="min-width: 120px; border-radius: 8px; border: none;">
-                                <li><button class="dropdown-item fw-bold py-2" onclick="changeLanguage('en')">English</button></li>
-                                <li><button class="dropdown-item fw-bold py-2" onclick="changeLanguage('mr')">मराठी</button></li>
-                            </ul>
-                        </div>
-                    </div>
                 </div>
                 <div class="title-underline"></div>
 
@@ -256,6 +231,7 @@ $count_total = count($works);
                             if (count($works) > 0) {
                                 foreach ($works as $index => $work) {
                                     $sr_no = $index + 1;
+                                    $work_id = $work['work_id'];
                                     $taluka = htmlspecialchars($work['taluka_name']);
                                     $taluka_mr = htmlspecialchars($work['taluka_name_mr'] ?? $work['taluka_name']);
                                     $school = htmlspecialchars($work['school_name']);
@@ -292,7 +268,7 @@ $count_total = count($works);
                                     echo "<td>{$work_type}</td>";
                                     echo "<td class='work-name-cell'>{$work_name}</td>";
                                     
-                                    echo "<td data-label='View'><button class='btn-view shadow-sm' onclick=\"viewDetails('{$sr_no}', '{$safe_taluka}', '{$safe_school}', '{$safe_type}', '{$safe_name}', '{$status}', '{$safe_duration}')\"><i class='fa-solid fa-eye me-1'></i> View</button></td>";
+                                    echo "<td data-label='View'><button class='btn-view shadow-sm' onclick=\"viewStages({$work_id})\"><i class='fa-solid fa-eye me-1'></i> View</button></td>";
                                     echo "<td data-label='Status'><span class='badge-status {$status_class}'>{$status}</span></td>";
                                     echo "<td data-label='Duration (Days)'>{$duration_html}</td>";
                                     
@@ -603,36 +579,88 @@ $count_total = count($works);
         Swal.fire(swalOptions);
     };
 
-    window.viewDetails = function(sr, taluka, school, type, name, status, duration) {
-        const statusColor = status === 'Completed' ? 'success' : (status === 'Pending' ? 'warning' : 'primary');
-        const img_url = 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=100';
-        Swal.fire({
-            title: 'Work Details',
-            html: `
-                <div class="text-start mt-3" style="font-size: 14px;">
-                    <div class="text-center mb-3">
-                        <button class="btn btn-sm btn-info shadow-sm text-white mb-2" onclick="document.getElementById('livePhotoPreview').style.display='block'; this.style.display='none';"><i class="fa-solid fa-camera me-1"></i> View Live Photo</button>
-                        <div id="livePhotoPreview" style="display: none;">
-                            <img src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" style="max-height: 200px; width: 100%; object-fit: cover;" class="rounded shadow-sm" alt="Live Photo Preview">
-                            <div class="text-muted mt-1 small"><i class="fa-solid fa-camera"></i> Live Photo Preview</div>
-                        </div>
-                    </div>
-                    <table class="table table-bordered mb-0">
-                        <tbody>
-                            <tr><th class="bg-light" style="width: 40%;">Sr. No.</th><td>${sr}</td></tr>
-                            <tr><th class="bg-light">Taluka</th><td>${taluka}</td></tr>
-                            <tr><th class="bg-light">School Name</th><td>${school}</td></tr>
-                            <tr><th class="bg-light">Work Type</th><td>${type}</td></tr>
-                            <tr><th class="bg-light">Work Name</th><td>${name}</td></tr>
-                            <tr><th class="bg-light">Status</th><td><span class="badge bg-${statusColor}">${status}</span></td></tr>
-                            <tr><th class="bg-light">Duration</th><td>${duration}</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            `,
-            confirmButtonText: 'Close',
-            confirmButtonColor: '#3085d6',
-            width: '600px'
+    window.viewStages = function(workId) {
+        fetch('get_work_stages.php?work_id=' + workId)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                let html = '<div class="text-start mt-2">';
+                html += '<h5 class="fw-bold mb-4 text-center pb-3" style="color: #1e293b; border-bottom: 2px dashed #cbd5e1;">' + (data.work_name || 'Work Progress') + '</h5>';
+                html += '<div class="stages-container" style="max-height: 400px; overflow-y: auto; padding-right: 10px; padding-top: 10px;">';
+                
+                if (data.stages && data.stages.length > 0) {
+                    let overall_pct = 0;
+                    data.stages.forEach(stage => {
+                        let pct = parseFloat(stage.progress_percentage || 0);
+                        overall_pct += pct;
+                        let imageBtn = '';
+                        let imageHtml = '';
+                        
+                        if (stage.live_image) {
+                            let rawImages = stage.live_image.split(',');
+                            let validImages = rawImages.map(img => img.trim()).filter(img => img !== '' && img !== 'undefined' && img.length > 5);
+                            
+                            if (validImages.length > 0) {
+                                let uniqueId = 'img_' + Math.random().toString(36).substr(2, 9);
+                                
+                                imageBtn = '';
+                                
+                                imageHtml = '<div id="' + uniqueId + '" class="mt-3 bg-white p-2 rounded-3 border shadow-sm">';
+                                imageHtml += '  <div class="d-flex flex-column align-items-center mb-2">';
+                                
+                                let imgUrl = '../' + validImages[0];
+                                imageHtml += '      <img src="' + imgUrl + '" alt="Live Location Photo" class="rounded-2 shadow-sm" style="height: 160px; object-fit: cover; border: 2px solid #f1f5f9; width: 100%; max-width: 240px;" onerror="this.style.display=\'none\';">';
+                                
+                                imageHtml += '      <div class="mt-2 text-center" style="font-size: 11.5px; color: #475569; background: #f8fafc; padding: 6px 12px; border-radius: 6px; border: 1px solid #e2e8f0; width: 100%; max-width: 240px;">';
+                                imageHtml += '          <div class="mb-1 fw-bold text-dark"><i class="fa-solid fa-location-dot text-danger me-1"></i> Verified Geo-Tagged Location</div>';
+                                imageHtml += '          <div style="color: #6a1b9a;"><i class="fa-regular fa-calendar-check me-1"></i> ' + stage.updated_date + '</div>';
+                                imageHtml += '      </div>';
+                                
+                                imageHtml += '  </div>';
+                                imageHtml += '  </div>';
+                                imageHtml += '</div>';
+                            }
+                        }
+
+                        html += '<div class="mb-4 p-3 rounded-4 shadow-sm border" style="background-color: #f8fafc; border-color: #e2e8f0; position: relative;">';
+                        
+                        if (pct >= 100) {
+                            html += '<div class="position-absolute shadow-sm" style="top: -10px; right: -10px; background: #10b981; color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"><i class="fa-solid fa-check"></i></div>';
+                        }
+                        
+                        html += '   <div class="d-flex justify-content-between mb-2 align-items-center">';
+                        html += '       <span class="fw-bold" style="color: #334155; font-size: 14px;">Stage ' + stage.stage_no + ': ' + stage.stage_name + '</span>';
+                        html += '       <span class="fw-bold" style="color: #6a1b9a; font-size: 15px;">' + pct.toFixed(2) + '%</span>';
+                        html += '   </div>';
+                        html += '   <div class="progress mb-1 shadow-sm" style="height: 10px; border-radius: 10px; background-color: #e2e8f0; overflow: hidden;">';
+                        html += '       <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: ' + pct + '%; background: linear-gradient(90deg, #6a1b9a, #d946ef);"></div>';
+                        html += '   </div>';
+                        html +=     imageBtn;
+                        html +=     imageHtml;
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                } else {
+                    html += '<div class="alert alert-info rounded-3 border-0"><i class="fa-solid fa-circle-info me-2"></i>No progress updated by HM yet.</div>';
+                }
+                html += '</div>';
+
+                Swal.fire({
+                    html: html,
+                    width: '550px',
+                    showCloseButton: true,
+                    showConfirmButton: false,
+                    padding: '2rem',
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg border-0'
+                    }
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'Failed to fetch stages data.' });
+            }
+        })
+        .catch(err => {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Network Error.' });
         });
     }
 

@@ -236,3 +236,54 @@ function showMaintenanceModal(event) {
     });
 }
 </script>
+
+<!-- Google Translate Widget (Hidden) for Sitewide Translation -->
+<style>
+    body { top: 0 !important; }
+    .skiptranslate iframe, .skiptranslate { display: none !important; }
+    #goog-gt-tt { display: none !important; }
+</style>
+<div id="google_translate_element" style="display:none;"></div>
+<script type="text/javascript">
+function googleTranslateElementInit() {
+    new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'mr,en', autoDisplay: false}, 'google_translate_element');
+    
+    // Check initial state after widget load
+    setTimeout(function() {
+        const currentLang = localStorage.getItem('site_lang') || 'en';
+        if(currentLang === 'mr') {
+            doGTranslate('en|mr');
+        } else if (currentLang === 'en' && document.cookie.indexOf('googtrans=/en/mr') !== -1) {
+            doGTranslate('mr|en');
+        }
+    }, 1000);
+}
+
+function doGTranslate(lang_pair) {
+    if(lang_pair.value) lang_pair = lang_pair.value;
+    if(lang_pair == '') return;
+    var lang = lang_pair.split('|')[1];
+    var teCombo;
+    var sel = document.getElementsByTagName('select');
+    for(var i=0; i<sel.length; i++) {
+        if(sel[i].className.indexOf('goog-te-combo') != -1) {
+            teCombo = sel[i];
+            break;
+        }
+    }
+    if(document.getElementById('google_translate_element') == null || document.getElementById('google_translate_element').innerHTML.length == 0 || typeof teCombo === 'undefined' || teCombo.innerHTML.length == 0) {
+        setTimeout(function(){ doGTranslate(lang_pair) }, 500);
+    } else {
+        teCombo.value = lang;
+        if(document.createEvent) {
+            var e = document.createEvent('HTMLEvents');
+            e.initEvent('change', true, true);
+            teCombo.dispatchEvent(e);
+        } else {
+            var e = document.createEventObject();
+            teCombo.fireEvent('onchange', e);
+        }
+    }
+}
+</script>
+<script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
