@@ -75,12 +75,12 @@ if ($current_dir === 'Dashboard') {
 
 <?php } elseif($role == 'HM') { ?>
 
-    <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
-    <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> Stage Progress Update</a></li>
-    <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> HM Work Master</a></li>
-    <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> Fund Details</a></li>
-    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> Fund Report</a></li>
-    <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+    <li><a href="hm_dashboard.php"><i class="fa-solid fa-gauge"></i> <span data-i18n="sideHmDashboard">Dashboard</span></a></li>
+    <li><a href="hm_update_work_progress.php"><i class="fa-solid fa-chart-line"></i> <span data-i18n="sideHmStageProgress">Stage Progress Update</span></a></li>
+    <li><a href="hm_workmaster.php"><i class="fa-solid fa-list-check"></i> <span data-i18n="sideHmWorkMaster">HM Work Master</span></a></li>
+    <li><a href="hm_fund_details.php"><i class="fa-solid fa-indian-rupee-sign"></i> <span data-i18n="sideHmFundDetails">Fund Details</span></a></li>
+    <li><a href="hm_fund_report.php"><i class="fa-solid fa-file-invoice-dollar"></i> <span data-i18n="sideHmFundReport">Fund Report</span></a></li>
+    <li><a href="hm_notification.php"><i class="fa-solid fa-bell"></i> <span data-i18n="sideHmNotifications">Notifications</span></a></li>
 
 <?php } ?>
 
@@ -98,13 +98,16 @@ if ($current_dir === 'Dashboard') {
         
         <div class="logout-wrapper w-100 p-0 m-0">
             <a href="#" class="logout-btn" onclick="confirmLogout(event)">
-                <i class="fas fa-sign-out-alt me-2"></i> Logout
+                <i class="fas fa-sign-out-alt me-2"></i> <span data-i18n="sideLogout">Logout</span>
             </a>
         </div>
     </div>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'HM'): ?>
+<script src="<?php echo $root_prefix; ?>js/hm_translation.js"></script>
+<?php endif; ?>
 
 <script>
 function toggleSidebar() {
@@ -116,13 +119,14 @@ function toggleSidebar() {
 
 function confirmLogout(event) {
     event.preventDefault();
+    const lang = localStorage.getItem('hmLang') || 'eng';
 
     Swal.fire({
-        title: 'Do you want to logout?',
+        title: lang === 'mar' ? 'तुम्हाला बाहेर पडायचे आहे का?' : 'Do you want to logout?',
         icon: 'question',
         showCancelButton: true,
-        confirmButtonText: 'Yes',
-        cancelButtonText: 'No',
+        confirmButtonText: lang === 'mar' ? 'होय' : 'Yes',
+        cancelButtonText: lang === 'mar' ? 'नाही' : 'No',
         confirmButtonColor: '#28a745',
         cancelButtonColor: '#dc3545'
     }).then((result) => {
