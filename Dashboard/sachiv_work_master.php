@@ -262,17 +262,17 @@ $count_total = count($works);
                                     $safe_duration = htmlspecialchars($duration_days . " Days", ENT_QUOTES);
 
                                     echo "<tr class='data-row' data-taluka='{$safe_taluka}' data-taluka-mr='{$taluka_mr}' data-school='{$safe_school}' data-school-mr='{$school_mr}'>";
-                                    echo "<td>{$sr_no}</td>";
-                                    echo "<td><span class='lang-text' data-en='{$taluka}' data-mr='{$taluka_mr}'>{$taluka}</span></td>";
-                                    echo "<td><span class='lang-text' data-en='{$school}' data-mr='{$school_mr}'>{$school}</span></td>";
-                                    echo "<td>{$work_type}</td>";
-                                    echo "<td class='work-name-cell'>{$work_name}</td>";
+                                    echo "<td data-label='Sr. No.'>{$sr_no}</td>";
+                                    echo "<td data-label='Taluka'><span class='lang-text' data-en='{$taluka}' data-mr='{$taluka_mr}'>{$taluka}</span></td>";
+                                    echo "<td data-label='School Name'><span class='lang-text' data-en='{$school}' data-mr='{$school_mr}'>{$school}</span></td>";
+                                    echo "<td data-label='Work Type'>{$work_type}</td>";
+                                    echo "<td data-label='Work Name' class='work-name-cell'>{$work_name}</td>";
                                     
                                     echo "<td data-label='View'><button class='btn-view shadow-sm' onclick=\"viewStages({$work_id})\"><i class='fa-solid fa-eye me-1'></i> View</button></td>";
                                     echo "<td data-label='Status'><span class='badge-status {$status_class}'>{$status}</span></td>";
                                     echo "<td data-label='Duration (Days)'>{$duration_html}</td>";
                                     
-                                    echo "<td class='p-2 align-middle'>";
+                                    echo "<td data-label='Action' class='p-2 align-middle'>";
                                     if ($status == "Completed") {
                                         echo "<div class='bg-success text-white w-100 d-flex align-items-center justify-content-center shadow-sm' style='height: 32px; border-radius: 4px; font-size: 12px; font-weight: 600;'>
                                                 <i class='fa-solid fa-check-circle me-1'></i> Completed

@@ -183,18 +183,18 @@ if ($is_ceo) {
                                     foreach($funds as $index => $f): 
                                     ?>
                                     <tr>
-                                        <td><?php echo $sr++; ?></td>
+                                        <td data-label='Sr. No.'><?php echo $sr++; ?></td>
                                         <?php if($is_ceo): ?>
-                                            <td><?php echo htmlspecialchars($f['hm_name'] ?? 'N/A'); ?></td>
+                                            <td data-label='HM / School'><?php echo htmlspecialchars($f['hm_name'] ?? 'N/A'); ?></td>
                                         <?php endif; ?>
-                                        <td><?php echo htmlspecialchars($f['work_type']); ?></td>
-                                        <td><?php echo htmlspecialchars($f['fund_source']); ?></td>
-                                        <td><?php echo htmlspecialchars($f['work_name']); ?></td>
-                                        <td><?php echo number_format($f['approved_amount'], 2); ?></td>
-                                        <td style="color: #198754; font-weight: 600;"><?php echo number_format($f['total_spent'], 2); ?></td>
-                                        <td style="color: #0d6efd; font-weight: 600;"><?php echo number_format($f['remaining_amount'], 2); ?></td>
-                                        <td><?php echo htmlspecialchars($f['remarks']); ?></td>
-                                        <td>
+                                        <td data-label='Work Type'><?php echo htmlspecialchars($f['work_type']); ?></td>
+                                        <td data-label='Fund Source'><?php echo htmlspecialchars($f['fund_source']); ?></td>
+                                        <td data-label='Work Name'><?php echo htmlspecialchars($f['work_name']); ?></td>
+                                        <td data-label='Approved Amount (₹)'><?php echo number_format($f['approved_amount'], 2); ?></td>
+                                        <td data-label='Amount Spent (₹)' style="color: #198754; font-weight: 600;"><?php echo number_format($f['total_spent'], 2); ?></td>
+                                        <td data-label='Remaining Amount (₹)' style="color: #0d6efd; font-weight: 600;"><?php echo number_format($f['remaining_amount'], 2); ?></td>
+                                        <td data-label='Remarks'><?php echo htmlspecialchars($f['remarks']); ?></td>
+                                        <td data-label='Action'>
                                             <button class="btn-view" onclick="viewDetails(<?php echo $index; ?>)">
                                                 <i class="fa-solid fa-eye me-1"></i> View
                                             </button>
