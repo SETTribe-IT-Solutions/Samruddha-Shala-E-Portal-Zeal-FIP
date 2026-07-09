@@ -1,0 +1,40 @@
+#content,
+.hm-main-content {
+    overflow-y: auto !important;
+    min-height: 0 !important;
+}
+
+.title-underline {
+    height: 3px;
+    background-color: #6a1b9a;
+    margin: 0 auto;
+    border-radius: 2px;
+}
+
+.stage-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6a1b9a 0%, #8e44ad 100%);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+.btn-save {
+    background: linear-gradient(135deg, #6a1b9a 0%, #8e44ad 100%);
+    color: white;
+    border: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(106, 27, 154, 0.2);
+}
+
+.btn-save:hover {
+    background: linear-gradient(135deg, #5b1689 0%, #7d3c98 100%);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(106, 27, 154, 0.3);
+}

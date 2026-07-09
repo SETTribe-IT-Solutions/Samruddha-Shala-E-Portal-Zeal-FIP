@@ -1,0 +1,132 @@
+.page-title-line {
+    display: inline-block;
+    font-weight: 800;
+    color: #1e293b;
+    font-size: 1.8rem;
+    padding-bottom: 8px;
+    border-bottom: 3px solid #6a1b9a;
+    /* Sidebar theme color */
+    margin-bottom: 1.5rem;
+}
+
+.section-card {
+    background-color: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Table Styling */
+table.dataTable thead th {
+    background-color: #6a1b9a;
+    color: white;
+    font-weight: 600;
+    border-bottom: none;
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+table.dataTable tbody td {
+    vertical-align: middle !important;
+    text-align: center !important;
+}
+
+/* Custom Export Button */
+.btn-export {
+    background-color: #198754;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    width: 100%;
+    box-shadow: 0 4px 0 #146c43, 0 5px 10px rgba(0, 0, 0, 0.15);
+    transition: all 0.15s ease;
+}
+
+.btn-export:hover {
+    background-color: #157347;
+    color: white;
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #146c43, 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+.btn-export:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 transparent;
+}
+
+/* Custom View Button */
+.btn-view {
+    background: linear-gradient(135deg, #6a1b9a 0%, #8e44ad 100%);
+    /* Matching purple sidebar theme */
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.btn-view:hover {
+    background: linear-gradient(135deg, #5b1689 0%, #7d3c98 100%);
+    color: white;
+    transform: translateY(-1px);
+}
+
+.dataTables_filter label {
+    width: 100%;
+}
+
+.dataTables_filter input {
+    width: 100% !important;
+    margin-left: 0 !important;
+    padding: 10px 15px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+/* Fix for DataTables length select dropdown arrow overlap */
+div.dataTables_length select {
+    width: auto !important;
+    padding-right: 32px !important;
+    display: inline-block;
+}
+
+@media (max-width: 991px) {
+    .table-responsive {
+        border: 0;
+    }
+    .table thead {
+        display: none;
+    }
+    .table tbody tr {
+        display: block;
+        margin-bottom: 15px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        background: #fff;
+    }
+    .table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: right;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 10px;
+    }
+    .table tbody td:last-child {
+        border-bottom: none;
+    }
+    .table tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: #475569;
+        text-align: left;
+        flex: 1;
+        padding-right: 10px;
+    }
+}

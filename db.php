@@ -21,11 +21,17 @@ try {
     $tableSql = "
         CREATE TABLE IF NOT EXISTS `users` (
             `id` INT AUTO_INCREMENT PRIMARY KEY,
-            `name` VARCHAR(100) NOT NULL,
-            `mobile` VARCHAR(15) UNIQUE NOT NULL,
+            `username` VARCHAR(100) UNIQUE NOT NULL,
             `password` VARCHAR(255) NOT NULL,
             `role` VARCHAR(50) NOT NULL,
-            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            `name` VARCHAR(100) NOT NULL,
+            `email` VARCHAR(100) NULL,
+            `otp` VARCHAR(10) NULL,
+            `otp_expiry` DATETIME NULL,
+            `created_date` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            `updated_date` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+            `school_name` VARCHAR(150) NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     ";
     $pdo->exec($tableSql);
@@ -61,33 +67,33 @@ try {
     $seeds = [
         [
             'name' => 'Demo Head Master',
-            'mobile' => '9876543210',
+            'username' => '9876543210',
             'password' => 'password123',
-            'role' => 'Head Master'
+            'role' => 'HM'
         ],
         [
             'name' => 'Demo CEO',
-            'mobile' => '9876543211',
+            'username' => '9876543211',
             'password' => 'password123',
             'role' => 'CEO'
         ],
         [
             'name' => 'Demo Sachiv',
-            'mobile' => '9876543212',
+            'username' => '9876543212',
             'password' => 'password123',
             'role' => 'Sachiv'
         ]
     ];
 
-    $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM `users` WHERE `mobile` = :mobile");
-    $insertStmt = $pdo->prepare("INSERT INTO `users` (`name`, `mobile`, `password`, `role`) VALUES (:name, :mobile, :password, :role)");
+    $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM `users` WHERE `username` = :username");
+    $insertStmt = $pdo->prepare("INSERT INTO `users` (`name`, `username`, `password`, `role`) VALUES (:name, :username, :password, :role)");
 
     foreach ($seeds as $seed) {
-        $checkStmt->execute([':mobile' => $seed['mobile']]);
+        $checkStmt->execute([':username' => $seed['username']]);
         if ($checkStmt->fetchColumn() == 0) {
             $insertStmt->execute([
                 ':name' => $seed['name'],
-                ':mobile' => $seed['mobile'],
+                ':username' => $seed['username'],
                 ':password' => password_hash($seed['password'], PASSWORD_DEFAULT),
                 ':role' => $seed['role']
             ]);

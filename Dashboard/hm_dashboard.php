@@ -10,6 +10,84 @@ if($_SESSION['role'] != 'HM'){
     header("Location: ../login.php");
     exit();
 }
+
+include '../include/dbConfig.php';
+
+$hm_id = $_SESSION['user_id'];
+
+// Total Works KPI calculated from talukas_school_data & hm_work_progress
+$totalWorks = 0;
+$pendingWorks = 0;
+$completedWorks = 0;
+$inProgressWorks = 0;
+
+$workSql = "
+    SELECT 
+        t.id,
+        COALESCE(SUM(p.progress_percentage), 0) as total_percent
+    FROM (
+        SELECT MIN(id) as id 
+        FROM talukas_school_data 
+        WHERE work_name IS NOT NULL AND work_name != '' AND is_active = 1
+        GROUP BY TRIM(work_name), TRIM(work_type)
+    ) as unique_works
+    JOIN talukas_school_data t ON t.id = unique_works.id
+    LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
+    GROUP BY t.id
+";
+$workResult = mysqli_query($conn, $workSql);
+if ($workResult) {
+    while($row = mysqli_fetch_assoc($workResult)) {
+        $totalWorks++;
+        $percent = (float)$row['total_percent'];
+        if ($percent >= 100) {
+            $completedWorks++;
+        } elseif ($percent > 0) {
+            $inProgressWorks++;
+        } else {
+            $pendingWorks++;
+        }
+    }
+}
+
+if ($totalWorks == 0) {
+    $completionPercent = 0;
+} else {
+    $completionPercent = round(($completedWorks / $totalWorks) * 100);
+}
+
+// Fund Overview
+$fundSql = "SELECT SUM(sanctioned_amount) as total_sanctioned, SUM(amount_spent) as total_spent FROM amount_utilization WHERE hm_id = '$hm_id'";
+$fundResult = mysqli_query($conn, $fundSql);
+$fundData = mysqli_fetch_assoc($fundResult) ?: [];
+$totalSanctioned = (float)($fundData['total_sanctioned'] ?? 0);
+$totalSpent = (float)($fundData['total_spent'] ?? 0);
+$totalRemaining = $totalSanctioned - $totalSpent;
+if ($totalRemaining < 0) $totalRemaining = 0;
+
+// Recent Updates
+$recentUpdates = [];
+$updatesSql = "SELECT t.work_name, p.stage_name, p.progress_percentage, p.updated_date, p.live_image 
+               FROM hm_work_progress p 
+               LEFT JOIN talukas_school_data t ON p.work_id = t.id 
+               WHERE t.is_active = 1
+               ORDER BY p.updated_date DESC LIMIT 2";
+$updatesResult = mysqli_query($conn, $updatesSql);
+if ($updatesResult) {
+    while($row = mysqli_fetch_assoc($updatesResult)){
+        $recentUpdates[] = $row;
+    }
+}
+
+// Notifications
+$notifications = [];
+$notifSql = "SELECT * FROM reminder_blocker ORDER BY created_date DESC LIMIT 2";
+$notifResult = mysqli_query($conn, $notifSql);
+if ($notifResult) {
+    while($row = mysqli_fetch_assoc($notifResult)){
+        $notifications[] = $row;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -29,10 +107,41 @@ if($_SESSION['role'] != 'HM'){
 
     <!-- CSS -->
     <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/hm_dashboard.css?v=1.0.1" rel="stylesheet">
+    <link href="css/hm_dashboard.css?v=2.1.3" rel="stylesheet">
 
     <!-- Chart JS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CSS adjustments for fixed layout based on request */
+        body.hm-dashboard-page {
+            overflow: hidden; /* Hide window scrolling */
+        }
+        #content {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 0; /* Reset padding to manage it inside main content */
+        }
+        .hm-fixed-header {
+            position: sticky;
+            top: 0;
+            z-index: 1050;
+            left: 0;
+            right: 0;
+        }
+        .hm-fixed-footer {
+            position: sticky;
+            bottom: 0;
+            z-index: 1050;
+            left: 0;
+            right: 0;
+        }
+        .hm-main-content-scrollable {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 24px;
+        }
+    </style>
 </head>
 
 <body class="hm-dashboard-page">
@@ -49,239 +158,170 @@ if($_SESSION['role'] != 'HM'){
         <div class="hm-fixed-header">
             <?php include '../include/website_header.php'; ?>
         </div>
-
-        <!-- Header Top Bar (Navbar) -->
-        <nav class="navbar navbar-expand-lg navbar-light">
-            <div class="container-fluid">
+        
+        <div class="hm-main-content-scrollable hm-main-content">
+            <!-- Header Top Bar (Page Title Banner) -->
+            <div class="page-title-banner">
                 <div class="d-flex align-items-center">
-                    <button type="button" id="sidebarCollapse" class="btn btn-link text-dark me-2 d-lg-none" onclick="toggleSidebar()" aria-label="Toggle sidebar">
-                        <i class="fas fa-align-left fs-5"></i>
+                    <!-- Mobile Sidebar Toggle -->
+                    <button class="btn btn-menu d-lg-none me-3" type="button" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
                     </button>
-                    <h5 class="mb-0 fw-bold" id="pageMainHeader" data-en="School Progress Reporting Desk" data-mr="शाळा प्रगती अहवाल डेस्क">School Progress Reporting Desk</h5>
+                    <h4 class="mb-0 fw-bold" data-i18n="dbTitle">Dashboard</h4>
                 </div>
-
-                <div class="ms-auto d-flex align-items-center gap-3">
-                    <!-- Language Selector -->
-                    <div class="d-flex align-items-center gap-2 me-2">
-                        <label for="langSelector" class="mb-0 fw-semibold small text-muted" data-en="Language" data-mr="भाषा">Language</label>
-                        <select id="langSelector" class="form-select form-select-sm border-primary shadow-sm" style="width: 110px;" onchange="setHMLanguage(this.value)">
-                            <option value="en">English</option>
-                            <option value="mr">मराठी</option>
-                        </select>
-                    </div>
-
-                    <!-- Notifications Dropdown -->
-                    <div class="dropdown me-3 position-relative">
-                        <button class="btn btn-link text-dark p-1 text-decoration-none" id="notifBellButton" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fa-regular fa-bell fs-5"></i>
-                            <span id="alertsHeaderBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
-                                0
-                            </span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-2" id="notifBellDropdown" style="width: 320px; border-radius: 12px;">
-                            <li class="dropdown-header fw-bold d-flex justify-content-between align-items-center border-bottom pb-2">
-                                <span>Notifications Center</span>
-                                <span class="badge bg-danger rounded-pill" id="notifBellCountText">0 Alerts</span>
-                            </li>
-                            <div id="notifBellList" class="my-2" style="max-height: 250px; overflow-y: auto;">
-                                <!-- Dynamic notifications go here -->
-                            </div>
-                            <li class="text-center pt-2 border-top">
-                                <a class="text-decoration-none text-primary fw-bold" href="javascript:void(0)" onclick="switchTab('hm-history')" style="font-size: 0.8rem;">View Submissions History</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </nav>
-
-        <!-- Dashboard Content -->
-        <div class="container-fluid p-0">
-
-            <!-- PAGE TITLE -->
-            <div class="card p-4 mb-4">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h3 class="fw-bold mb-1 text-dark">
-                            <i class="fa-solid fa-school me-2 text-primary"></i>
-                            <span data-en="Head Master Dashboard" data-mr="मुख्याध्यापक डॅशबोर्ड">Head Master Dashboard</span>
-                        </h3>
-                        <p class="text-muted mb-0" data-en="Monitor assigned school projects, track fund utilization details, and view interactive visual KPIs." data-mr="नियुक्त शाळा प्रकल्पांवर लक्ष ठेवा, निधी वापराचा तपशील ट्रॅक करा आणि परस्परसंवादी व्हिज्युअल KPIs पहा.">
-                            Monitor assigned school projects, track fund utilization details, and view interactive visual KPIs.
-                        </p>
-                    </div>
-                    <div class="col-md-4 mt-3 mt-md-0">
-                        <label for="hmSchoolSelect" class="form-label fw-bold text-muted small text-uppercase mb-1" data-en="Active School Selection" data-mr="सक्रिय शाळा निवड">Active School Selection</label>
-                        <select id="hmSchoolSelect" class="form-select border-primary shadow-sm" onchange="loadHMSchoolSpecificDetails(this.value)">
-                            <!-- Dynamically populated by hm.js -->
-                        </select>
-                    </div>
+                
+                <div class="hm-lang-switch-wrapper">
+                    <span class="lang-label eng-label active">EN</span>
+                    <label class="hm-switch">
+                        <input type="checkbox" id="hmLangToggle" onchange="window.switchLanguage(this.checked ? 'mar' : 'eng')">
+                        <span class="hm-slider"></span>
+                    </label>
+                    <span class="lang-label mar-label">मराठी</span>
                 </div>
             </div>
 
-            <!-- Sub-navigation Tabs -->
-            <ul class="nav nav-pills mb-4 gap-2 bg-light p-2 rounded" id="hmDashboardTabs" role="tablist" style="width: fit-content; border: 1px solid rgba(228, 232, 239, 0.95); border-radius: 16px !important;">
-                <li class="nav-item">
-                    <button class="btn btn-sm active" id="nav-hm-report" onclick="switchTab('hm-report')">
-                        <i class="fa-solid fa-gauge-high me-2"></i><span data-en="Interactive Desk" data-mr="परस्परसंवादी डेस्क">Interactive Desk</span>
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="btn btn-sm" id="nav-hm-history" onclick="switchTab('hm-history')">
-                        <i class="fa-solid fa-clock-rotate-left me-2"></i><span data-en="Submission History" data-mr="सबमिशन इतिहास">Submission History</span>
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <a class="btn btn-sm text-decoration-none" href="hm_utilization.php">
-                        <i class="fa-solid fa-indian-rupee-sign me-2"></i><span data-en="Amount Utilization" data-mr="रक्कम वापर">Amount Utilization</span>
-                    </a>
-                </li>
-            </ul>
-
-            <!-- KPI Cards Row -->
-            <div class="row g-3 mb-4">
-                <!-- Card 1: Allotted Budget -->
+            <div class="container-fluid p-0 flex-grow-1">
+                <!-- KPI Cards Row -->
+            <div class="row g-4 mb-4">
+                <!-- Card 1 -->
                 <div class="col-md-3">
-                    <div class="card hm-kpi-card h-100 border-0">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <h6 class="text-muted text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px; font-weight: 700;" data-en="Allotted Budget" data-mr="वाटप केलेला निधी">Allotted Budget</h6>
-                                <h2 class="fw-bold mb-0 text-dark">₹<span id="kpiAllocatedBudget">0.00</span> L</h2>
-                            </div>
-                            <div class="hm-kpi-icon bg-primary-soft text-primary">
-                                <i class="fa-solid fa-wallet"></i>
-                            </div>
+                    <div class="kpi-card kpi-bg-purple">
+                        <div class="kpi-icon-box">
+                            <i class="fa-solid fa-layer-group"></i>
                         </div>
-                        <div class="d-flex align-items-center mt-3 pt-3 border-top border-light" style="font-size: 0.8rem;">
-                            <span class="text-muted" data-en="Total sanctioned budget" data-mr="एकूण मंजूर निधी">Total sanctioned budget</span>
+                        <div class="kpi-details">
+                            <h6 data-i18n="dbTotalWorks">Total Works</h6>
+                            <h2><?php echo $totalWorks; ?></h2>
                         </div>
                     </div>
                 </div>
+                <!-- Card 2 -->
                 <div class="col-md-3">
-                    <a href="hm_utilization.php" class="text-decoration-none h-100 d-block">
-                        <div class="card hm-kpi-card h-100 border-0">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <h6 class="text-muted text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px; font-weight: 700;" data-en="Amount Utilized" data-mr="वापरलेली रक्कम">Amount Utilized</h6>
-                                    <h2 class="fw-bold mb-0 text-dark">₹<span id="kpiAmountSpent">0.00</span> L</h2>
-                                </div>
-                                <div class="hm-kpi-icon bg-success-soft text-success">
-                                    <i class="fa-solid fa-sack-dollar"></i>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center mt-3 pt-3 border-top border-light text-success fw-bold" style="font-size: 0.8rem;">
-                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>
-                                <span data-en="Open Weightage Setup" data-mr="टक्केवारी रचना पहा">Open Weightage Setup</span>
-                            </div>
+                    <div class="kpi-card kpi-bg-green">
+                        <div class="kpi-icon-box">
+                            <i class="fa-solid fa-circle-check"></i>
                         </div>
-                    </a>
-                </div>
-                <!-- Card 3: Completion Progress -->
-                <div class="col-md-3">
-                    <div class="card hm-kpi-card h-100 border-0">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <h6 class="text-muted text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px; font-weight: 700;" data-en="Completion Progress" data-mr="पूर्णता प्रगती">Completion Progress</h6>
-                                <h2 class="fw-bold mb-1 text-dark"><span id="kpiCompletionProgress">0</span>%</h2>
-                            </div>
-                            <div class="hm-kpi-icon bg-info-soft text-info">
-                                <i class="fa-solid fa-chart-line"></i>
-                            </div>
-                        </div>
-                        <div class="progress mt-2" style="height: 6px; background: #e2e8f0; border-radius: 3px;">
-                            <div class="progress-bar bg-info" role="progressbar" id="kpiCompletionBar" style="width: 0%; border-radius: 3px;"></div>
+                        <div class="kpi-details">
+                            <h6 data-i18n="dbCompletedWorks">Completed Works</h6>
+                            <h2><?php echo $completedWorks; ?></h2>
                         </div>
                     </div>
                 </div>
-                <!-- Card 4: Active Blocker -->
+                <!-- Card 3 -->
                 <div class="col-md-3">
-                    <div class="card hm-kpi-card h-100 border-0" id="kpiBlockerCard">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <h6 class="text-muted text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px; font-weight: 700;" data-en="Active Blocker" data-mr="सक्रिय अडथळा">Active Blocker</h6>
-                                <h3 class="fw-bold mb-0 text-dark text-truncate" id="kpiBlockerText" style="max-width: 140px; font-size: 1.3rem;">None</h3>
-                            </div>
-                            <div class="hm-kpi-icon bg-warning-soft text-warning" id="kpiBlockerIcon">
-                                <i class="fa-solid fa-triangle-exclamation"></i>
-                            </div>
+                    <div class="kpi-card kpi-bg-orange">
+                        <div class="kpi-icon-box">
+                            <i class="fa-solid fa-clock"></i>
                         </div>
-                        <div class="d-flex align-items-center mt-3 pt-3 border-top border-light" style="font-size: 0.8rem;">
-                            <span class="text-muted text-truncate" id="kpiBlockerDetailsText" style="max-width: 220px;" data-en="No project blockers reported" data-mr="अडथळे नोंदवले नाहीत">No project blockers reported</span>
+                        <div class="kpi-details">
+                            <h6 data-i18n="dbInProgressWorks">In Progress Works</h6>
+                            <h2><?php echo $inProgressWorks; ?></h2>
+                        </div>
+                    </div>
+                </div>
+                <!-- Card 4 -->
+                <div class="col-md-3">
+                    <div class="kpi-card kpi-bg-pink">
+                        <div class="kpi-icon-box">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div class="kpi-details">
+                            <h6 data-i18n="dbPendingWorks">Pending Works</h6>
+                            <h2><?php echo $pendingWorks; ?></h2>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- INTERACTIVE DESK REPORT VIEW -->
-            <div id="hm-report-view" class="view-panel">
-                <div class="row g-4">
-                    <!-- Column 1: Progress Ring Chart -->
-                    <div class="col-lg-4 col-md-6">
-                        <div class="card p-4 text-center h-100">
-                            <h5 class="fw-bold mb-3 text-start text-dark">
-                                <i class="fa-solid fa-circle-notch text-primary me-2"></i>Stage Progress Ring
-                            </h5>
-                            <div class="position-relative d-flex justify-content-center align-items-center mx-auto my-auto" style="height: 200px; width: 200px;">
-                                <canvas id="hmProgressChart"></canvas>
-                                <div class="position-absolute text-center">
-                                    <h2 class="fw-bold mb-0 text-dark" id="chartPercentText" style="font-size: 2.1rem; line-height: 1;">0%</h2>
-                                    <small class="text-muted text-uppercase fw-bold" style="font-size: 0.65rem; letter-spacing: 0.5px;">Complete</small>
+            <!-- Charts Row -->
+            <div class="row g-4 mb-4 align-items-stretch">
+                <div class="col-md-6 d-flex">
+                    <div class="hm-card w-100 d-flex flex-column">
+                        <h5 class="hm-card-title" data-i18n="dbCompletionProgress">Completion Progress</h5>
+                        <div class="chart-container d-flex justify-content-center align-items-center">
+                            <div style="width: 220px; position: relative;">
+                                <canvas id="donutChart"></canvas>
+                                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                                    <h2 class="fw-bold mb-0" style="font-size: 32px;"><?php echo $completionPercent; ?>%</h2>
+                                    <small class="text-muted" data-i18n="dbCompletedText">Completed</small>
                                 </div>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Column 2: Budget vs Spent Bar Chart -->
-                    <div class="col-lg-4 col-md-6">
-                        <div class="card p-4 h-100 d-flex flex-column">
-                            <h5 class="fw-bold mb-3 text-dark">
-                                <i class="fa-solid fa-chart-column text-primary me-2"></i>Budget vs Spent Allotment
-                            </h5>
-                            <div class="my-auto" style="height: 160px; position: relative;">
-                                <canvas id="hmFundChart"></canvas>
-                            </div>
+                </div>
+                <div class="col-md-6 d-flex">
+                    <div class="hm-card w-100 d-flex flex-column">
+                        <h5 class="hm-card-title"><i class="fa-solid fa-chart-simple text-primary me-2"></i> <span data-i18n="dbFundsOverview">Funds Overview (Fund)</span></h5>
+                        <div class="d-flex justify-content-center mb-3 gap-4" style="font-size: 13px;">
+                            <div><span style="display:inline-block; width:12px; height:12px; background:#3b82f6; border-radius:50%; margin-right:6px;"></span><span data-i18n="dbTotalSanctioned">Total Sanctioned</span></div>
+                            <div><span style="display:inline-block; width:12px; height:12px; background:#22c55e; border-radius:50%; margin-right:6px;"></span><span data-i18n="dbTotalRemaining">Total Remaining</span></div>
                         </div>
-                    </div>
-
-                    <!-- Column 3: Recent Alerts Feed & Update Action -->
-                    <div class="col-lg-4 col-md-12">
-                        <div class="card p-4 h-100 d-flex flex-column">
-                            <h5 class="fw-bold mb-3 text-dark">
-                                <i class="fa-solid fa-bell text-primary me-2"></i>Recent Alerts Feed
-                            </h5>
-                            <div id="hmAlertsFeed" class="scroll-panel flex-grow-1 mb-3" style="max-height: 200px; overflow-y: auto;">
-                                <!-- Populated dynamically by JS -->
-                            </div>
-                            <div class="mt-auto pt-2">
-                                <button type="button" class="btn btn-primary w-100 py-2.5 fw-semibold" onclick="redirectToUpdateProgress()">
-                                    <i class="fa-solid fa-file-pen me-2"></i>Report School Progress
-                                </button>
-                            </div>
+                        <div class="chart-container">
+                            <canvas id="barChart"></canvas>
                         </div>
                     </div>
                 </div>
             </div>
+ 
+            <!-- Lists Row -->
+            <div class="row g-4 mb-4 align-items-stretch">
+                <div class="col-md-6 d-flex">
+                    <div class="hm-card w-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="hm-card-title mb-0"><i class="fa-solid fa-clock-rotate-left me-2" style="color: #6420a5;"></i> <span data-i18n="dbRecentUpdates">Recent Updates</span></h5>
+                            <a href="hm_update_work_progress.php" class="view-all-link" data-i18n="lblViewAll">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                        </div>
+                        <div class="update-list">
+                            <?php if (empty($recentUpdates)): ?>
+                                <p class="text-muted" data-i18n="dbNoRecentUpdates">No recent updates found.</p>
+                            <?php else: ?>
+                                <?php foreach($recentUpdates as $index => $update): ?>
+                                    <div class="update-item">
+                                        <div class="update-icon" style="width: 50px; height: 50px; border-radius: 50%; background: #f3e8ff; display: flex; align-items: center; justify-content: center; margin-right: 15px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                                            <i class="fa-solid fa-list-check" style="color: #6420a5; font-size: 20px;"></i>
+                                        </div>
+                                        <div class="update-info">
+                                            <h6><?php echo htmlspecialchars($update['work_name'] ?: 'New Entry'); ?></h6>
+                                            <p>Type: <?php echo htmlspecialchars($update['stage_name']); ?> (<?php echo htmlspecialchars($update['progress_percentage']); ?>%)<br><i><?php echo htmlspecialchars($update['work_name']); ?></i></p>
+                                        </div>
+                                        <div class="update-meta">
+                                            <span class="date mb-2"><?php echo date('n/j/Y', strtotime($update['updated_date'])); ?></span>
+                                            <a href="#" class="view-link" onclick="event.preventDefault(); viewUpdateDetails(<?php echo $index; ?>);" data-i18n="btnView">View <i class="fa-solid fa-arrow-right"></i></a>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </div>
-            </div>
-
-            <!-- TIMELINE & HISTORY VIEW -->
-            <div id="hm-history-view" class="view-panel d-none">
-                <div class="card p-4">
-                    <h4 class="fw-bold mb-1 text-dark">
-                        <i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>
-                        Submission Timeline & History
-                    </h4>
-                    <p class="text-muted mb-4">
-                        View all pending verification reports and historical milestone approvals.
-                    </p>
-                    <div id="hmTimelineContainer" class="timeline-container">
-                        <!-- Dynamic History -->
+                <div class="col-md-6 d-flex">
+                    <div class="hm-card w-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="hm-card-title mb-0"><i class="fa-solid fa-bell me-2" style="color: #efbc4d;"></i> <span data-i18n="dbNotifications">Notifications</span></h5>
+                            <a href="hm_notification.php" class="view-all-link" data-i18n="lblViewAll">View All <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                        </div>
+                        <div class="notif-list mt-3">
+                            <?php if (empty($notifications)): ?>
+                                <p class="text-muted" data-i18n="dbNoNotifications">No new notifications.</p>
+                            <?php else: ?>
+                                <?php foreach($notifications as $notif): ?>
+                                    <div class="notif-item">
+                                        <i class="fa-solid <?php echo ($notif['type'] == 'BLOCKER') ? 'fa-triangle-exclamation text-danger' : 'fa-bell'; ?> notif-icon" <?php if($notif['type'] != 'BLOCKER') echo 'style="color: #efbc4d;"'; ?>></i>
+                                        <div class="notif-info">
+                                            <h6><?php echo htmlspecialchars($notif['work_name'] ?: 'New Notification'); ?></h6>
+                                            <p><?php echo date('h:i A', strtotime($notif['created_date'])); ?></p>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Fixed Footer -->
+            </div> <!-- End container-fluid -->
+        </div> <!-- End hm-main-content-scrollable -->
+
         <div class="hm-fixed-footer">
             <?php include '../include/website_footer.php'; ?>
         </div>
@@ -290,14 +330,246 @@ if($_SESSION['role'] != 'HM'){
 
 </div>
 
+<!-- Modal for Viewing Update Details -->
+<div class="modal fade" id="updateDetailsModal" tabindex="-1" aria-labelledby="updateDetailsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-md modal-dialog-centered">
+    <div class="modal-content" style="border-radius: 16px; border: none; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+      <div class="modal-header" style="background: linear-gradient(135deg, #6420a5 0%, #9034d6 100%); color: white; border-bottom: none; padding: 20px 24px;">
+        <h5 class="modal-title" id="updateDetailsModalLabel" style="font-weight: 700; font-family: 'Outfit', sans-serif;"><i class="fa-solid fa-circle-info me-2"></i> <span data-i18n="dbUpdateDetails">Update Details</span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" style="padding: 24px;">
+        <div class="text-center mb-4">
+            <div style="width: 70px; height: 70px; border-radius: 50%; background: #f3e8ff; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(100, 32, 165, 0.1);">
+                <i class="fa-solid fa-list-check" style="color: #6420a5; font-size: 30px;"></i>
+            </div>
+            <h4 id="modal-update-work" style="font-weight: 700; color: #1e293b; font-family: 'Outfit', sans-serif;"></h4>
+        </div>
+        
+        <div class="p-3" style="background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbStageName">Stage Name</span>
+                <strong id="modal-update-stage" style="color: #0f172a;"></strong>
+            </div>
+            <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbProgress">Progress</span>
+                <strong id="modal-update-progress" style="color: #10b981;"></strong>
+            </div>
+            <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbStatus">Status</span>
+                <strong id="modal-update-status" style="color: #0f172a;"></strong>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span style="color: #64748b; font-weight: 500;" data-i18n="dbDateUpdated">Date Updated</span>
+                <strong id="modal-update-date" style="color: #0f172a;"></strong>
+            </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top: none; padding: 16px 24px;">
+        <button type="button" class="btn btn-secondary w-100" data-bs-dismiss="modal" style="border-radius: 8px; font-weight: 600; padding: 10px;" data-i18n="btnClose">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-<!-- Database scripts -->
-<script src="js/db.js"></script>
+<script>
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('active');
+    }
 
-<!-- Dashboard dynamic controller -->
-<script src="js/hm.js"></script>
+    // Pass PHP values to JS
+    const recentUpdatesData = <?php echo json_encode($recentUpdates ?: []); ?>;
+    const completedWorks = <?php echo $completedWorks; ?>;
+    const pendingWorks = <?php echo $totalWorks - $completedWorks; ?>;
+    const totalSanctioned = <?php echo $totalSanctioned; ?>;
+    const totalRemaining = <?php echo $totalRemaining; ?>;
+
+    // View Update Details Modal logic
+    function viewUpdateDetails(index) {
+        if (!recentUpdatesData || !recentUpdatesData[index]) return;
+        
+        const update = recentUpdatesData[index];
+        
+        document.getElementById('modal-update-work').innerText = update.work_name || 'N/A';
+        document.getElementById('modal-update-stage').innerText = update.stage_name || 'N/A';
+        document.getElementById('modal-update-progress').innerText = (update.progress_percentage || '0') + '%';
+        
+        // Handle undefined work_status robustly
+        let statusText = update.work_status ? update.work_status : 'In Progress';
+        document.getElementById('modal-update-status').innerText = statusText;
+        
+        const dateObj = new Date(update.updated_date);
+        document.getElementById('modal-update-date').innerText = isNaN(dateObj.getTime()) ? update.updated_date : dateObj.toLocaleDateString('en-US');
+        
+        const updateModal = new bootstrap.Modal(document.getElementById('updateDetailsModal'));
+        updateModal.show();
+    }
+
+    // Initialize Charts to match design
+    document.addEventListener("DOMContentLoaded", function() {
+        const lang = localStorage.getItem('hmLang') || 'eng';
+        const completedLabel = lang === 'mar' ? 'पूर्ण' : 'Completed';
+        const pendingLabel = lang === 'mar' ? 'प्रलंबित' : 'Pending';
+        const schoolFundLabel = lang === 'mar' ? 'शाळा निधी' : 'School Fund';
+        const sanctionedLabel = lang === 'mar' ? 'एकूण मंजूर निधी' : 'Total Sanctioned';
+        const remainingLabel = lang === 'mar' ? 'एकूण उर्वरित निधी' : 'Total Remaining';
+
+        // Donut Chart
+        const ctxDonut = document.getElementById('donutChart');
+        if (ctxDonut) {
+            const ctxDonut2D = ctxDonut.getContext('2d');
+            const donutGradient = ctxDonut2D.createLinearGradient(0, 0, 0, 400);
+            donutGradient.addColorStop(0, '#8b5cf6');
+            donutGradient.addColorStop(1, '#3b82f6');
+            
+            // Custom shadow plugin for 4D effect
+            const shadowPlugin = {
+                id: 'shadowPlugin',
+                beforeDraw: (chart) => {
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.15)';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetX = 5;
+                    ctx.shadowOffsetY = 5;
+                },
+                afterDraw: (chart) => {
+                    chart.ctx.restore();
+                }
+            };
+ 
+            new Chart(ctxDonut2D, {
+                type: 'doughnut',
+                data: {
+                    labels: [completedLabel, pendingLabel],
+                    datasets: [{
+                        data: [completedWorks, pendingWorks],
+                        backgroundColor: [donutGradient, '#e2e8f0'],
+                        hoverBackgroundColor: [donutGradient, '#cbd5e1'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        cutout: '70%',
+                        borderRadius: 20,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    layout: {
+                        padding: 15
+                    },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true,
+                        duration: 2000,
+                        easing: 'easeOutQuart'
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { 
+                            enabled: true,
+                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                            titleColor: '#1e293b',
+                            bodyColor: '#1e293b',
+                            borderColor: '#e2e8f0',
+                            borderWidth: 1,
+                            padding: 10,
+                            boxPadding: 4,
+                            usePointStyle: true,
+                        }
+                    }
+                },
+                plugins: [shadowPlugin]
+            });
+        }
+ 
+        // Bar Chart
+        const ctxBar = document.getElementById('barChart');
+        if (ctxBar) {
+            const ctxBar2D = ctxBar.getContext('2d');
+            
+            const barGradient1 = ctxBar2D.createLinearGradient(0, 0, 0, 400);
+            barGradient1.addColorStop(0, '#3b82f6');
+            barGradient1.addColorStop(1, '#1d4ed8');
+            
+            const barGradient2 = ctxBar2D.createLinearGradient(0, 0, 0, 400);
+            barGradient2.addColorStop(0, '#22c55e');
+            barGradient2.addColorStop(1, '#15803d');
+ 
+            new Chart(ctxBar2D, {
+                type: 'bar',
+                data: {
+                    labels: [schoolFundLabel],
+                    datasets: [
+                        {
+                            label: sanctionedLabel,
+                            data: [totalSanctioned],
+                            backgroundColor: barGradient1,
+                            hoverBackgroundColor: '#2563eb',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            barPercentage: 0.4,
+                            categoryPercentage: 0.5
+                        },
+                        {
+                            label: remainingLabel,
+                            data: [totalRemaining],
+                            backgroundColor: barGradient2,
+                            hoverBackgroundColor: '#16a34a',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                            barPercentage: 0.4,
+                            categoryPercentage: 0.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 2500,
+                        easing: 'easeOutElastic'
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            titleColor: '#1e293b',
+                            bodyColor: '#1e293b',
+                            borderColor: '#e2e8f0',
+                            borderWidth: 1,
+                            padding: 10,
+                            usePointStyle: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString();
+                                },
+                                font: { size: 11, color: '#64748b' }
+                            },
+                            grid: {
+                                color: '#e2e8f0',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, color: '#64748b' } }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
 
 </body>
 </html>
