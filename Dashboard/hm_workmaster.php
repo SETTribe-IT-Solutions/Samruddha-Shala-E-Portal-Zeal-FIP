@@ -13,9 +13,27 @@ if($_SESSION['role'] != 'HM' && $_SESSION['role'] != 'CEO'){
 
 include '../include/dbConfig.php';
 
+$hmTaluka = '';
+$hmSchool = '';
+if ($_SESSION['role'] === 'HM') {
+    $hm_id = $_SESSION['user_id'];
+    $userQuery = "SELECT taluka, school_name FROM users WHERE id = '$hm_id'";
+    $userRes = mysqli_query($conn, $userQuery);
+    $userData = mysqli_fetch_assoc($userRes) ?: [];
+    $hmTaluka = $userData['taluka'] ?? '';
+    $hmSchool = $userData['school_name'] ?? '';
+}
+
+$whereClause = "WHERE work_name IS NOT NULL AND work_name != ''";
+$wt_where = "WHERE work_type IS NOT NULL AND work_type != ''";
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $whereClause .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+    $wt_where .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+}
+
 // Fetch distinct work types for the filter
 $work_types = [];
-$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' ORDER BY work_type ASC");
+$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data $wt_where ORDER BY work_type ASC");
 if ($wt_query) {
     while($row = mysqli_fetch_assoc($wt_query)){
         $work_types[] = $row['work_type'];
@@ -33,7 +51,7 @@ $query = "
     FROM (
         SELECT MIN(id) as id 
         FROM talukas_school_data 
-        WHERE work_name IS NOT NULL AND work_name != '' 
+        $whereClause
         GROUP BY TRIM(work_name), TRIM(work_type)
     ) as unique_works
     JOIN talukas_school_data t ON t.id = unique_works.id

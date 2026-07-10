@@ -15,11 +15,23 @@ include '../include/dbConfig.php';
 
 $hm_id = $_SESSION['user_id'];
 
+// Get HM's assigned taluka and school
+$userQuery = "SELECT taluka, school_name FROM users WHERE id = '$hm_id'";
+$userRes = mysqli_query($conn, $userQuery);
+$userData = mysqli_fetch_assoc($userRes) ?: [];
+$hmTaluka = $userData['taluka'] ?? '';
+$hmSchool = $userData['school_name'] ?? '';
+
 // Total Works KPI calculated from talukas_school_data & hm_work_progress
 $totalWorks = 0;
 $pendingWorks = 0;
 $completedWorks = 0;
 $inProgressWorks = 0;
+
+$whereClause = "WHERE work_name IS NOT NULL AND work_name != ''";
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $whereClause .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+}
 
 $workSql = "
     SELECT 
@@ -28,7 +40,7 @@ $workSql = "
     FROM (
         SELECT MIN(id) as id 
         FROM talukas_school_data 
-        WHERE work_name IS NOT NULL AND work_name != '' 
+        $whereClause
         GROUP BY TRIM(work_name), TRIM(work_type)
     ) as unique_works
     JOIN talukas_school_data t ON t.id = unique_works.id
@@ -67,9 +79,14 @@ if ($totalRemaining < 0) $totalRemaining = 0;
 
 // Recent Updates
 $recentUpdates = [];
+$updatesWhere = "";
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $updatesWhere = " WHERE t.taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND t.school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+}
 $updatesSql = "SELECT t.work_name, p.stage_name, p.progress_percentage, p.updated_date, p.live_image 
                FROM hm_work_progress p 
                LEFT JOIN talukas_school_data t ON p.work_id = t.id 
+               $updatesWhere
                ORDER BY p.updated_date DESC LIMIT 2";
 $updatesResult = mysqli_query($conn, $updatesSql);
 if ($updatesResult) {
@@ -80,7 +97,11 @@ if ($updatesResult) {
 
 // Notifications
 $notifications = [];
-$notifSql = "SELECT * FROM reminder_blocker ORDER BY created_date DESC LIMIT 2";
+$notifWhere = "";
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $notifWhere = " WHERE taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+}
+$notifSql = "SELECT * FROM reminder_blocker $notifWhere ORDER BY created_date DESC LIMIT 2";
 $notifResult = mysqli_query($conn, $notifSql);
 if ($notifResult) {
     while($row = mysqli_fetch_assoc($notifResult)){

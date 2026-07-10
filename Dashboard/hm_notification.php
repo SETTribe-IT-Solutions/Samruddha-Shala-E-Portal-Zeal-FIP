@@ -15,8 +15,19 @@ include '../include/dbConfig.php';
 
 $hm_id = $_SESSION['user_id'];
 
-// Fetch all notifications (prototype mode - no explicit HM-to-School mapping exists yet)
-$query = "SELECT * FROM reminder_blocker ORDER BY created_date DESC";
+// Get HM's assigned taluka and school
+$userQuery = "SELECT taluka, school_name FROM users WHERE id = '$hm_id'";
+$userRes = mysqli_query($conn, $userQuery);
+$userData = mysqli_fetch_assoc($userRes) ?: [];
+$hmTaluka = $userData['taluka'] ?? '';
+$hmSchool = $userData['school_name'] ?? '';
+
+// Fetch filtered notifications
+$notifWhere = "";
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $notifWhere = " WHERE taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+}
+$query = "SELECT * FROM reminder_blocker $notifWhere ORDER BY created_date DESC";
 $stmt = $conn->prepare($query);
 $notifications = [];
 if($stmt) {
