@@ -87,9 +87,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$hm_id = $_SESSION['user_id'];
+$userQuery = "SELECT taluka, school_name FROM users WHERE id = '$hm_id'";
+$userRes = mysqli_query($conn, $userQuery);
+$userData = mysqli_fetch_assoc($userRes) ?: [];
+$hmTaluka = $userData['taluka'] ?? '';
+$hmSchool = $userData['school_name'] ?? '';
+
+$whereClause = "WHERE work_name IS NOT NULL AND work_name != ''";
+$wt_where = "WHERE work_type IS NOT NULL AND work_type != ''";
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $whereClause .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+    $wt_where .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
+}
+
 // Fetch distinct work types
 $work_types = [];
-$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data WHERE work_type IS NOT NULL AND work_type != '' ORDER BY work_type ASC");
+$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data $wt_where ORDER BY work_type ASC");
 if ($wt_query) {
     while($row = mysqli_fetch_assoc($wt_query)){
         $work_types[] = $row['work_type'];
@@ -98,7 +112,7 @@ if ($wt_query) {
 
 // Fetch works with their IDs and work_types for filtering
 $works = [];
-$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE work_name IS NOT NULL AND work_name != '' GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
+$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data $whereClause GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
 if ($wn_query) {
     while($row = mysqli_fetch_assoc($wn_query)){
         $works[] = $row;
@@ -119,7 +133,19 @@ if ($ceo_query) {
 
 // Fetch existing progress
 $existing_progress = [];
-$prog_query = mysqli_query($conn, "SELECT work_id, stage_no, is_completed, live_image, remarks FROM hm_work_progress WHERE is_completed = 1");
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $prog_sql = "
+        SELECT p.work_id, p.stage_no, p.is_completed, p.live_image, p.remarks 
+        FROM hm_work_progress p
+        JOIN talukas_school_data t ON p.work_id = t.id
+        WHERE t.taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' 
+          AND t.school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'
+          AND p.is_completed = 1
+    ";
+} else {
+    $prog_sql = "SELECT work_id, stage_no, is_completed, live_image, remarks FROM hm_work_progress WHERE is_completed = 1";
+}
+$prog_query = mysqli_query($conn, $prog_sql);
 if ($prog_query) {
     while($row = mysqli_fetch_assoc($prog_query)) {
         $existing_progress[$row['work_id']][$row['stage_no']] = [

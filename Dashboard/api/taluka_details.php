@@ -1,6 +1,6 @@
 <?php
 session_start();
-if (empty($_SESSION['user_id']) || empty($_SESSION['username']) || !isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
+if (empty($_SESSION['user_id']) || empty($_SESSION['username']) || !isset($_SESSION['role']) || !in_array(strtoupper(trim($_SESSION['role'])), ['CEO', 'ADMIN'], true)) {
     http_response_code(403);
     header('Content-Type: application/json');
     echo json_encode(['error' => 'Unauthorized']);

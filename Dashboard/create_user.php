@@ -63,20 +63,45 @@ if (isset($_POST['update_user']) && $isAdmin) {
 
 	if ($username === '' || $password === '' || $name === '') {
 		$_SESSION['error_msg'] = "Username, Password, and Full Name are required.";
+	} elseif ($role === 'HM' && (empty($_POST['taluka']) || empty($_POST['school_name']))) {
+		$_SESSION['error_msg'] = "Taluka and School are required for Headmaster.";
 	} else {
 		$emailSql = "";
 		if (in_array('email', $userColumns, true)) {
 			$emailSql = ", email = ?";
 		}
+		$talukaSql = "";
+		if (in_array('taluka', $userColumns, true)) {
+			$talukaSql = ", taluka = ?";
+		}
+		$schoolSql = "";
+		if (in_array('school_name', $userColumns, true)) {
+			$schoolSql = ", school_name = ?";
+		}
 		
-		$sql = "UPDATE users SET username = ?, password = ?, role = ?, name = ?, is_active = ?" . $emailSql . " WHERE id = ?";
+		$sql = "UPDATE users SET username = ?, password = ?, role = ?, name = ?, is_active = ?" . $emailSql . $talukaSql . $schoolSql . " WHERE id = ?";
 		$stmt = $conn->prepare($sql);
 		if ($stmt) {
+			$params = [$username, $password, $role, $name, $isActive];
+			$types = "ssssi";
+			
 			if (in_array('email', $userColumns, true)) {
-				$stmt->bind_param("ssssisi", $username, $password, $role, $name, $isActive, $email, $editId);
-			} else {
-				$stmt->bind_param("ssssii", $username, $password, $role, $name, $isActive, $editId);
+				$params[] = $email;
+				$types .= "s";
 			}
+			if (in_array('taluka', $userColumns, true)) {
+				$params[] = ($role === 'HM' && !empty($_POST['taluka'])) ? trim($_POST['taluka']) : null;
+				$types .= "s";
+			}
+			if (in_array('school_name', $userColumns, true)) {
+				$params[] = ($role === 'HM' && !empty($_POST['school_name'])) ? trim($_POST['school_name']) : null;
+				$types .= "s";
+			}
+			
+			$params[] = $editId;
+			$types .= "i";
+			
+			$stmt->bind_param($types, ...$params);
 			
 			if ($stmt->execute()) {
 				$_SESSION['success_msg'] = "User updated successfully!";
@@ -125,11 +150,20 @@ if (!in_array('school_name', $userColumns, true)) {
 	}
 }
 
+if (!in_array('taluka', $userColumns, true)) {
+	if ($conn->query("ALTER TABLE users ADD COLUMN taluka VARCHAR(100) NULL")) {
+		$userColumns[] = 'taluka';
+	} else {
+		$errors[] = 'Unable to add taluka column to users table.';
+	}
+}
+
 $hasUsername = in_array('username', $userColumns, true);
 $hasPassword = in_array('password', $userColumns, true);
 $hasRole = in_array('role', $userColumns, true);
 $hasName = in_array('name', $userColumns, true);
 $hasSchoolName = in_array('school_name', $userColumns, true);
+$hasTaluka = in_array('taluka', $userColumns, true);
 $hasIsActive = in_array('is_active', $userColumns, true);
 
 if ($hasRole && $hasUsername) {
@@ -155,6 +189,15 @@ $displayColumns = array_filter($displayColumns, function($col) {
 });
 $displayColumns = array_values($displayColumns);
 
+$talukas = [];
+$talukaQuery = "SELECT DISTINCT taluka_name FROM talukas_school_data WHERE taluka_name IS NOT NULL AND taluka_name != '' ORDER BY taluka_name ASC";
+$talukaResult = $conn->query($talukaQuery);
+if ($talukaResult) {
+	while ($tRow = $talukaResult->fetch_assoc()) {
+		$talukas[] = $tRow['taluka_name'];
+	}
+}
+
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $isAdmin) {
 	$newUsername = trim($_POST['username'] ?? '');
@@ -162,6 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 	$newRole = trim($_POST['role'] ?? '');
 	$newName = trim($_POST['name'] ?? '');
 	$newSchoolName = trim($_POST['school_name'] ?? '');
+	$newTaluka = trim($_POST['taluka'] ?? '');
 	$isActive = isset($_POST['is_active']) ? 1 : 0;
 
 	if (!$hasUsername || !$hasPassword) {
@@ -170,8 +214,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 
 	if ($newUsername === '') {
 		$errors[] = 'Username is required.';
-	} elseif (preg_match('/^\d/', $newUsername)) {
-		$errors[] = 'Username should not start with a number.';
 	}
 
 	if ($newPassword === '') {
@@ -188,6 +230,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 
 	if ($hasRole && $newRole !== '' && !in_array($newRole, ['HM', 'Sachiv', 'CEO'], true)) {
 		$errors[] = 'Please choose a valid role.';
+	}
+
+	if ($hasRole && $newRole === 'HM') {
+		if ($newTaluka === '') {
+			$errors[] = 'Taluka is required for Headmaster.';
+		}
+		if ($newSchoolName === '') {
+			$errors[] = 'School is required for Headmaster.';
+		}
 	}
 
 	if (empty($errors)) {
@@ -223,9 +274,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 			$vals[] = $newName;
 			$types .= 's';
 		}
+		if ($hasTaluka) {
+			$cols[] = 'taluka';
+			$vals[] = ($newRole === 'HM' && $newTaluka !== '') ? $newTaluka : null;
+			$types .= 's';
+		}
 		if ($hasSchoolName) {
 			$cols[] = 'school_name';
-			$vals[] = ($newSchoolName !== '') ? $newSchoolName : null;
+			$vals[] = ($newRole === 'HM' && $newSchoolName !== '') ? $newSchoolName : null;
 			$types .= 's';
 		}
 		if ($hasIsActive) {
@@ -280,6 +336,7 @@ if ($usersResult) {
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 	<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 	<link href="../css/sidebar.css" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
 	<style>
 		:root {
 			--shell-sidebar-width: 250px;
@@ -601,6 +658,21 @@ if ($usersResult) {
 			vertical-align: middle;
 		}
 
+		#usersTable {
+			width: 100% !important;
+			table-layout: auto !important;
+		}
+
+		#usersTable th, 
+		#usersTable td {
+			white-space: normal !important;
+			word-wrap: break-word !important;
+			word-break: break-word !important;
+			overflow-wrap: break-word !important;
+			font-size: 0.85rem !important;
+			padding: 8px 4px !important;
+		}
+
 		.status-pill {
 			border-radius: 999px;
 			padding: 0.22rem 0.65rem;
@@ -790,6 +862,25 @@ if ($usersResult) {
 										</div>
 									<?php endif; ?>
 								</div>
+								
+								<div class="row" id="hm-fields-container">
+									<div class="col-md-6 mb-3">
+										<label class="form-label fw-semibold" for="taluka">Taluka</label>
+										<select id="taluka" name="taluka" class="form-select">
+											<option value="">Select Taluka</option>
+											<?php foreach ($talukas as $tal): ?>
+												<option value="<?php echo htmlspecialchars($tal); ?>"><?php echo htmlspecialchars($tal); ?></option>
+											<?php endforeach; ?>
+										</select>
+									</div>
+									<div class="col-md-6 mb-3">
+										<label class="form-label fw-semibold" for="school_name">School</label>
+										<select id="school_name" name="school_name" class="form-select">
+											<option value="">Select School</option>
+										</select>
+									</div>
+								</div>
+
 								<div class="row">
 									<div class="col-md-6 mb-3">
 										<label class="form-label fw-semibold" for="username" data-i18n="lblUsername">Username</label>
@@ -818,19 +909,16 @@ if ($usersResult) {
 					</div>
 
 					<div class="card admin-card mb-4 shadow-sm border-0">
-						<div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer; background: linear-gradient(135deg, #7f2ab3 0%, #2d064d 100%);" data-bs-toggle="collapse" data-bs-target="#usersTableCollapse" aria-expanded="false" aria-controls="usersTableCollapse">
+						<div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #7f2ab3 0%, #2d064d 100%);">
 							<div class="d-flex align-items-center gap-2">
 								<h5 class="mb-0 text-white" data-i18n="lblUsersList"><i class="fa-solid fa-users me-2"></i>Users Master Table</h5>
 								<span class="badge bg-white text-dark" style="font-weight: bold;"><?php echo count($userRows); ?> <span data-i18n="usersCountLabel">users</span></span>
 							</div>
-							<div class="text-white">
-								<i class="fa-solid fa-chevron-down collapse-icon" id="collapseArrow"></i>
-							</div>
 						</div>
-						<div class="collapse" id="usersTableCollapse">
-							<div class="card-body p-0">
-							<div class="table-responsive">
-								<table class="table table-hover mb-0 align-middle">
+						<div id="usersTableCollapse">
+							<div class="card-body p-3">
+							<div style="overflow-x: hidden; width: 100%;">
+								<table id="usersTable" class="table table-hover mb-0 align-middle">
 									<thead>
 										<tr>
 											<?php foreach ($displayColumns as $column): ?>
@@ -869,7 +957,9 @@ if ($usersResult) {
 													data-username="<?php echo htmlspecialchars($userRow['username'] ?? ''); ?>"
 													data-password="<?php echo htmlspecialchars($userRow['password'] ?? ''); ?>"
 													data-is-active="<?php echo htmlspecialchars($userRow['is_active'] ?? '0'); ?>"
-													data-email="<?php echo htmlspecialchars($userRow['email'] ?? ''); ?>">
+													data-email="<?php echo htmlspecialchars($userRow['email'] ?? ''); ?>"
+													data-taluka="<?php echo htmlspecialchars($userRow['taluka'] ?? ''); ?>"
+													data-school-name="<?php echo htmlspecialchars($userRow['school_name'] ?? ''); ?>">
 													<?php foreach ($displayColumns as $column): ?>
 														<?php $cellValue = $userRow[$column] ?? ''; ?>
 														<td>
@@ -916,6 +1006,9 @@ if ($usersResult) {
 	</div>
 
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+	<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+	<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 	<script>
 	function toggleSidebar() {
 		const sidebar = document.getElementById('sidebar');
@@ -973,14 +1066,137 @@ if ($usersResult) {
 		}
 		<?php endif; ?>
 
+		// HM Fields Toggling and Loading for Create Form
+		const roleSelect = document.getElementById('role');
+		const hmFieldsContainer = document.getElementById('hm-fields-container');
+		const talukaSelect = document.getElementById('taluka');
+		const schoolSelect = document.getElementById('school_name');
+
+		if (roleSelect) {
+			roleSelect.addEventListener('change', function() {
+				if (this.value === 'HM') {
+					talukaSelect.required = true;
+					schoolSelect.required = true;
+				} else {
+					talukaSelect.required = false;
+					schoolSelect.required = false;
+				}
+			});
+		}
+
+		if (talukaSelect && schoolSelect) {
+			talukaSelect.addEventListener('change', function() {
+				const taluka = this.value;
+				schoolSelect.innerHTML = '<option value="">Loading Schools...</option>';
+				if (!taluka) {
+					schoolSelect.innerHTML = '<option value="">Select School</option>';
+					return;
+				}
+
+				const formData = new FormData();
+				formData.append('taluka', taluka);
+
+				fetch('api/taluka_details.php', {
+					method: 'POST',
+					body: formData
+				})
+				.then(response => response.json())
+				.then(data => {
+					schoolSelect.innerHTML = '<option value="">Select School</option>';
+					if (data.schools && Array.isArray(data.schools)) {
+						data.schools.forEach(school => {
+							const opt = document.createElement('option');
+							opt.value = school;
+							opt.textContent = school;
+							schoolSelect.appendChild(opt);
+						});
+					}
+				})
+				.catch(err => {
+					console.error(err);
+					schoolSelect.innerHTML = '<option value="">Error loading schools</option>';
+				});
+			});
+		}
+
+		// HM Fields Toggling and Loading for Edit Form
+		const editRoleSelect = document.getElementById('edit_role');
+		const editHmFieldsContainer = document.getElementById('edit-hm-fields-container');
+		const editTalukaSelect = document.getElementById('edit_taluka');
+		const editSchoolSelect = document.getElementById('edit_school_name');
+
+		function toggleEditRoleFields(role, selectedTaluka = '', selectedSchool = '') {
+			if (role === 'HM') {
+				editTalukaSelect.required = true;
+				editSchoolSelect.required = true;
+			} else {
+				editTalukaSelect.required = false;
+				editSchoolSelect.required = false;
+			}
+			
+			if (selectedTaluka) {
+				editTalukaSelect.value = selectedTaluka;
+				loadEditSchools(selectedTaluka, selectedSchool);
+			} else {
+				editTalukaSelect.value = '';
+				editSchoolSelect.innerHTML = '<option value="">Select School</option>';
+			}
+		}
+
+		function loadEditSchools(taluka, selectedSchool = '') {
+			editSchoolSelect.innerHTML = '<option value="">Loading Schools...</option>';
+			const formData = new FormData();
+			formData.append('taluka', taluka);
+
+			fetch('api/taluka_details.php', {
+				method: 'POST',
+				body: formData
+			})
+			.then(response => response.json())
+			.then(data => {
+				editSchoolSelect.innerHTML = '<option value="">Select School</option>';
+				if (data.schools && Array.isArray(data.schools)) {
+					data.schools.forEach(school => {
+						const opt = document.createElement('option');
+						opt.value = school;
+						opt.textContent = school;
+						if (school === selectedSchool) {
+							opt.selected = true;
+						}
+						editSchoolSelect.appendChild(opt);
+					});
+				}
+			})
+			.catch(err => {
+				console.error(err);
+				editSchoolSelect.innerHTML = '<option value="">Error loading schools</option>';
+			});
+		}
+
+		if (editRoleSelect) {
+			editRoleSelect.addEventListener('change', function() {
+				toggleEditRoleFields(this.value);
+			});
+		}
+
+		if (editTalukaSelect) {
+			editTalukaSelect.addEventListener('change', function() {
+				loadEditSchools(this.value);
+			});
+		}
+
 		// Form submit validation
-		const form = document.querySelector('.create-user-form');
-		if (form) {
+		document.querySelectorAll('.create-user-form').forEach(form => {
 			form.addEventListener('submit', function(event) {
-				const roleEl = document.getElementById('role');
-				const nameEl = document.getElementById('name');
-				const usernameEl = document.getElementById('username');
-				const passwordEl = document.getElementById('password');
+				const isEditForm = form.getAttribute('action') === 'create_user.php';
+				const rolePrefix = isEditForm ? 'edit_' : '';
+				
+				const roleEl = document.getElementById(rolePrefix + 'role');
+				const nameEl = document.getElementById(rolePrefix + 'name');
+				const usernameEl = document.getElementById(rolePrefix + 'username');
+				const passwordEl = document.getElementById(rolePrefix + 'password');
+				const talukaEl = document.getElementById(rolePrefix + 'taluka');
+				const schoolEl = document.getElementById(isEditForm ? 'edit_school_name' : 'school_name');
 				
 				let errs = [];
 				
@@ -994,12 +1210,19 @@ if ($usersResult) {
 					const username = usernameEl.value.trim();
 					if (!username) {
 						errs.push("Username is required.");
-					} else if (/^\d/.test(username)) {
-						errs.push("Username should not start with a number.");
 					}
 				}
 				if (passwordEl && !passwordEl.value.trim()) {
 					errs.push("Password is required.");
+				}
+				
+				if (roleEl && roleEl.value === 'HM') {
+					if (talukaEl && !talukaEl.value) {
+						errs.push("Taluka is required for Headmaster.");
+					}
+					if (schoolEl && !schoolEl.value) {
+						errs.push("School is required for Headmaster.");
+					}
 				}
 				
 				if (errs.length > 0) {
@@ -1017,7 +1240,8 @@ if ($usersResult) {
 					}
 				}
 			});
-		}
+		});
+
 		// Edit User Trigger
 		document.querySelectorAll('.edit-user-btn').forEach(function(btn) {
 			btn.addEventListener('click', function() {
@@ -1037,6 +1261,9 @@ if ($usersResult) {
 				if (document.getElementById('edit_is_active')) {
 					document.getElementById('edit_is_active').checked = (row.dataset.isActive === '1');
 				}
+
+				// Toggle fields and select/load taluka and school values
+				toggleEditRoleFields(row.dataset.role, row.dataset.taluka, row.dataset.schoolName);
 
 				const editModal = new bootstrap.Modal(document.getElementById('editUserModal'));
 				editModal.show();
@@ -1093,6 +1320,24 @@ if ($usersResult) {
 									<input type="text" id="edit_name" name="name" class="form-control" placeholder="Enter full name" required>
 								</div>
 							<?php endif; ?>
+
+							<div class="col-12" id="edit-hm-fields-container">
+								<div class="mb-3">
+									<label class="form-label" for="edit_taluka">Taluka</label>
+									<select id="edit_taluka" name="taluka" class="form-select">
+										<option value="">Select Taluka</option>
+										<?php foreach ($talukas as $tal): ?>
+											<option value="<?php echo htmlspecialchars($tal); ?>"><?php echo htmlspecialchars($tal); ?></option>
+										<?php endforeach; ?>
+									</select>
+								</div>
+								<div class="mb-3">
+									<label class="form-label" for="edit_school_name">School</label>
+									<select id="edit_school_name" name="school_name" class="form-select">
+										<option value="">Select School</option>
+									</select>
+								</div>
+							</div>
 							<div class="col-12">
 								<label class="form-label" for="edit_username">Username</label>
 								<input type="text" id="edit_username" name="username" class="form-control" placeholder="Enter username" required>
@@ -1203,21 +1448,73 @@ if ($usersResult) {
 				});
 			}
 
+			let userTable = null;
+			function initUserTable(lang) {
+				if ($.fn.DataTable.isDataTable('#usersTable')) {
+					$('#usersTable').DataTable().destroy();
+				}
+				
+				let dtLanguage = {};
+				if (lang === 'mar') {
+					dtLanguage = {
+						lengthMenu: "दाखवा _MENU_ नोंदी",
+						search: "शोधा:",
+						info: "नोंदी _START_ ते _END_ (एकूण _TOTAL_ पैकी)",
+						infoEmpty: "नोंदी 0 ते 0 (एकूण 0 पैकी)",
+						infoFiltered: "(एकूण _MAX_ नोंदींमधून शोधले)",
+						paginate: {
+							first: "पहिले",
+							last: "शेवटचे",
+							next: "पुढील >",
+							previous: "< मागील"
+						},
+						zeroRecords: "कोणतीही नोंद आढळली नाही"
+					};
+				} else {
+					dtLanguage = {
+						lengthMenu: "Show _MENU_ entries",
+						search: "Search:",
+						info: "Showing _START_ to _END_ of _TOTAL_ entries",
+						infoEmpty: "Showing 0 to 0 of 0 entries",
+						infoFiltered: "(filtered from _MAX_ total entries)",
+						paginate: {
+							first: "First",
+							last: "Last",
+							next: "Next >",
+							previous: "< Previous"
+						},
+						zeroRecords: "No matching records found"
+					};
+				}
+
+				userTable = $('#usersTable').DataTable({
+					pageLength: 10,
+					searching: true,
+					ordering: true,
+					info: true,
+					paging: true,
+					language: dtLanguage
+				});
+			}
+
 			const marBtn = document.getElementById('langMarBtn');
 			const engBtn = document.getElementById('langEngBtn');
 			if (marBtn && engBtn) {
 				marBtn.addEventListener('click', () => {
 					localStorage.setItem('ceoLang', 'mar');
 					setLanguage('mar');
+					initUserTable('mar');
 				});
 				engBtn.addEventListener('click', () => {
 					localStorage.setItem('ceoLang', 'eng');
 					setLanguage('eng');
+					initUserTable('eng');
 				});
 			}
 
 			const savedLang = localStorage.getItem('ceoLang') || 'mar';
 			setLanguage(savedLang);
+			initUserTable(savedLang);
 		});
 	</script>
 

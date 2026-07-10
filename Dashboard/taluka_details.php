@@ -22,15 +22,24 @@ $isAll = strtoupper($talukaEsc) === 'ALL' || $talukaEsc === '';
 
 // Load summary and lists similar to API
 if ($isAll) {
-    $summaryWhere = "t.is_active = 1";
+    $summarySql = "
+        SELECT 
+            (SELECT COUNT(DISTINCT school_name) FROM talukas_school_data WHERE is_active = 1) AS school_count,
+            COALESCE(SUM(a.sanctioned_amount), 0) AS total_sanctioned,
+            COALESCE(SUM(a.amount_spent), 0) AS total_spent
+        FROM amount_utilization a
+    ";
 } else {
-    $summaryWhere = "t.is_active = 1 AND t.taluka_name = '" . $talukaEsc . "'";
+    $summarySql = "
+        SELECT 
+            (SELECT COUNT(DISTINCT school_name) FROM talukas_school_data WHERE is_active = 1 AND taluka_name = '" . $talukaEsc . "') AS school_count,
+            COALESCE(SUM(a.sanctioned_amount), 0) AS total_sanctioned,
+            COALESCE(SUM(a.amount_spent), 0) AS total_spent
+        FROM amount_utilization a
+        JOIN users u ON a.hm_id = u.id
+        WHERE u.taluka = '" . $talukaEsc . "'
+    ";
 }
-
-$summarySql = "SELECT COUNT(DISTINCT t.school_name) AS school_count, SUM(COALESCE(a.sanctioned_amount,0)) AS total_sanctioned, SUM(COALESCE(a.amount_spent,0)) AS total_spent
-    FROM talukas_school_data t
-    LEFT JOIN amount_utilization a ON a.work_name = t.work_name AND a.work_type = t.work_type
-    WHERE " . $summaryWhere;
 $summaryRes = mysqli_query($dbConn, $summarySql);
 $summary = mysqli_fetch_assoc($summaryRes) ?: [];
 
@@ -39,13 +48,45 @@ $schoolSql = $isAll ? "SELECT DISTINCT school_name FROM talukas_school_data WHER
 $schoolRes = mysqli_query($dbConn, $schoolSql);
 while ($r = mysqli_fetch_assoc($schoolRes)) { $schools[] = $r['school_name']; }
 
-$workSql = "SELECT t.work_name, t.work_type, COUNT(DISTINCT t.school_name) AS schools, SUM(COALESCE(a.amount_spent,0)) AS spent, SUM(COALESCE(a.sanctioned_amount,0)) AS sanctioned
-    FROM talukas_school_data t
-    LEFT JOIN amount_utilization a ON a.work_name = t.work_name AND a.work_type = t.work_type
-    WHERE " . $summaryWhere . "
-    GROUP BY t.work_name, t.work_type
-    ORDER BY spent DESC
-    LIMIT 200";
+if ($isAll) {
+    $workSql = "
+        SELECT t.work_name, t.work_type, COUNT(DISTINCT t.school_name) AS schools, 
+               SUM(COALESCE(a.amount_spent,0)) AS spent, 
+               SUM(COALESCE(a.sanctioned_amount,0)) AS sanctioned
+        FROM talukas_school_data t
+        LEFT JOIN (
+            SELECT ax.work_name, ax.work_type, ax.amount_spent, ax.sanctioned_amount, ux.school_name, ux.taluka
+            FROM amount_utilization ax
+            JOIN users ux ON ax.hm_id = ux.id
+        ) a ON CONVERT(a.work_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.work_name USING utf8mb4) COLLATE utf8mb4_unicode_ci 
+           AND CONVERT(a.work_type USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.work_type USING utf8mb4) COLLATE utf8mb4_unicode_ci 
+           AND CONVERT(a.school_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.school_name USING utf8mb4) COLLATE utf8mb4_unicode_ci 
+           AND CONVERT(a.taluka USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.taluka_name USING utf8mb4) COLLATE utf8mb4_unicode_ci
+        WHERE t.is_active = 1
+        GROUP BY t.work_name, t.work_type
+        ORDER BY spent DESC
+        LIMIT 200
+    ";
+} else {
+    $workSql = "
+        SELECT t.work_name, t.work_type, COUNT(DISTINCT t.school_name) AS schools, 
+               SUM(COALESCE(a.amount_spent,0)) AS spent, 
+               SUM(COALESCE(a.sanctioned_amount,0)) AS sanctioned
+        FROM talukas_school_data t
+        LEFT JOIN (
+            SELECT ax.work_name, ax.work_type, ax.amount_spent, ax.sanctioned_amount, ux.school_name, ux.taluka
+            FROM amount_utilization ax
+            JOIN users ux ON ax.hm_id = ux.id
+        ) a ON CONVERT(a.work_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.work_name USING utf8mb4) COLLATE utf8mb4_unicode_ci 
+           AND CONVERT(a.work_type USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.work_type USING utf8mb4) COLLATE utf8mb4_unicode_ci 
+           AND CONVERT(a.school_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.school_name USING utf8mb4) COLLATE utf8mb4_unicode_ci 
+           AND CONVERT(a.taluka USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(t.taluka_name USING utf8mb4) COLLATE utf8mb4_unicode_ci
+        WHERE t.is_active = 1 AND CONVERT(t.taluka_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT('" . $talukaEsc . "' USING utf8mb4) COLLATE utf8mb4_unicode_ci
+        GROUP BY t.work_name, t.work_type
+        ORDER BY spent DESC
+        LIMIT 200
+    ";
+}
 $workRes = mysqli_query($dbConn, $workSql);
 $workSummary = [];
 while ($w = mysqli_fetch_assoc($workRes)) { $workSummary[] = $w; }
@@ -53,21 +94,6 @@ while ($w = mysqli_fetch_assoc($workRes)) { $workSummary[] = $w; }
 // Dynamic calculation of completed and pending tasks from database
 $completedTasks = 0;
 $pendingTasks = 0;
-
-$talukaBlockMap = [
-    'आजरा' => ['Ajra', 'Ajara'],
-    'करवीर' => ['Karvir', 'Karveer'],
-    'कागल' => ['Kagal'],
-    'गगनबावडा' => ['Gaganbawda', 'Gaganbavda'],
-    'गडहिंग्लज' => ['Gadhinglaj'],
-    'चंदगड' => ['Chandgad'],
-    'पन्हाळा' => ['Panhala'],
-    'भुदरगड' => ['Bhudargad'],
-    'राधानगरी' => ['Radhanagari'],
-    'शाहुवाडी' => ['Shahuwadi', 'Shahuwadi'],
-    'शिरोळ' => ['Shirol'],
-    'हातकणंगले' => ['Hatkanangle', 'Hatkanangale']
-];
 
 if ($isAll) {
     $taskSql = "SELECT SUM(status = 'Completed') AS completed, SUM(status = 'Pending') AS pending FROM ceo_create_tasks";
@@ -78,20 +104,18 @@ if ($isAll) {
         $pendingTasks = (int)($taskRow['pending'] ?? 0);
     }
 } else {
-    $patterns = isset($talukaBlockMap[$taluka]) ? $talukaBlockMap[$taluka] : [];
-    if (!empty($patterns)) {
-        $whereTerms = [];
-        foreach ($patterns as $pat) {
-            $whereTerms[] = "school_name LIKE '%" . mysqli_real_escape_string($dbConn, $pat) . "%'";
-        }
-        $whereClause = implode(" OR ", $whereTerms);
-        $taskSql = "SELECT SUM(status = 'Completed') AS completed, SUM(status = 'Pending') AS pending FROM ceo_create_tasks WHERE " . $whereClause;
-        $taskRes = mysqli_query($dbConn, $taskSql);
-        if ($taskRes) {
-            $taskRow = mysqli_fetch_assoc($taskRes);
-            $completedTasks = (int)($taskRow['completed'] ?? 0);
-            $pendingTasks = (int)($taskRow['pending'] ?? 0);
-        }
+    $taskSql = "
+        SELECT SUM(c.status = 'Completed') AS completed, SUM(c.status = 'Pending') AS pending 
+        FROM ceo_create_tasks c
+        JOIN (SELECT DISTINCT school_name, taluka_name FROM talukas_school_data WHERE is_active = 1) t 
+          ON CONVERT(TRIM(c.school_name) USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT(TRIM(t.school_name) USING utf8mb4) COLLATE utf8mb4_unicode_ci
+        WHERE CONVERT(t.taluka_name USING utf8mb4) COLLATE utf8mb4_unicode_ci = CONVERT('" . $talukaEsc . "' USING utf8mb4) COLLATE utf8mb4_unicode_ci
+    ";
+    $taskRes = mysqli_query($dbConn, $taskSql);
+    if ($taskRes) {
+        $taskRow = mysqli_fetch_assoc($taskRes);
+        $completedTasks = (int)($taskRow['completed'] ?? 0);
+        $pendingTasks = (int)($taskRow['pending'] ?? 0);
     }
 }
 
@@ -110,9 +134,9 @@ if ($isAll) {
     $fundTimelineSql = "SELECT DATE_FORMAT(a.expense_date, '%b %Y') AS month_label,
             SUM(COALESCE(a.sanctioned_amount,0)) AS total_sanctioned,
             SUM(COALESCE(a.amount_spent,0)) AS total_spent
-        FROM talukas_school_data t
-        JOIN amount_utilization a ON a.work_name = t.work_name AND a.work_type = t.work_type
-        WHERE a.expense_date IS NOT NULL AND t.is_active = 1 AND t.taluka_name = '" . $talukaEsc . "'
+        FROM amount_utilization a
+        JOIN users u ON a.hm_id = u.id
+        WHERE a.expense_date IS NOT NULL AND u.taluka = '" . $talukaEsc . "'
         GROUP BY YEAR(a.expense_date), MONTH(a.expense_date)
         ORDER BY YEAR(a.expense_date), MONTH(a.expense_date)
         LIMIT 6";
@@ -136,9 +160,9 @@ if ($isAll) {
 } else {
     $fundDistributionSql = "SELECT IFNULL(a.fund_source, 'Unknown') AS fund_source,
             SUM(COALESCE(a.amount_spent,0)) AS total_spent
-        FROM talukas_school_data t
-        JOIN amount_utilization a ON a.work_name = t.work_name AND a.work_type = t.work_type
-        WHERE t.is_active = 1 AND t.taluka_name = '" . $talukaEsc . "'
+        FROM amount_utilization a
+        JOIN users u ON a.hm_id = u.id
+        WHERE u.taluka = '" . $talukaEsc . "'
         GROUP BY a.fund_source
         ORDER BY total_spent DESC
         LIMIT 6";
@@ -161,11 +185,10 @@ if ($isAll) {
         LIMIT 6";
 } else {
     $recentSql = "SELECT a.work_name, a.fund_source, a.sanctioned_amount, a.amount_spent, a.expense_date,
-            u.name AS hm_name, t.school_name
-        FROM talukas_school_data t
-        JOIN amount_utilization a ON a.work_name = t.work_name AND a.work_type = t.work_type
+            u.name AS hm_name, u.school_name
+        FROM amount_utilization a
         LEFT JOIN users u ON u.id = a.hm_id
-        WHERE t.is_active = 1 AND t.taluka_name = '" . $talukaEsc . "'
+        WHERE u.taluka = '" . $talukaEsc . "'
         ORDER BY a.id DESC
         LIMIT 6";
 }
@@ -180,14 +203,11 @@ if ($recentRes) {
 $blockerInfo = null;
 if ($isAll) {
     $blockerSql = "SELECT a.work_name, a.fund_source, a.sanctioned_amount, a.amount_spent,
-            MAX(t.school_name) AS school_name,
-            MAX(t.taluka_name) AS taluka_name,
+            MAX(u.school_name) AS school_name,
+            MAX(u.taluka) AS taluka_name,
             ROUND(100 * a.amount_spent / NULLIF(a.sanctioned_amount, 0), 1) AS utilization_percent,
             u.name AS hm_name
         FROM amount_utilization a
-        LEFT JOIN talukas_school_data t
-            ON a.work_name = t.work_name
-            AND a.work_type = t.work_type
         LEFT JOIN users u ON u.id = a.hm_id
         WHERE a.sanctioned_amount > 0
         GROUP BY a.id
@@ -195,16 +215,13 @@ if ($isAll) {
         LIMIT 1";
 } else {
     $blockerSql = "SELECT a.work_name, a.fund_source, a.sanctioned_amount, a.amount_spent,
-            MAX(t.school_name) AS school_name,
-            MAX(t.taluka_name) AS taluka_name,
+            MAX(u.school_name) AS school_name,
+            MAX(u.taluka) AS taluka_name,
             ROUND(100 * a.amount_spent / NULLIF(a.sanctioned_amount, 0), 1) AS utilization_percent,
             u.name AS hm_name
         FROM amount_utilization a
-        JOIN talukas_school_data t
-            ON a.work_name = t.work_name
-            AND a.work_type = t.work_type
         LEFT JOIN users u ON u.id = a.hm_id
-        WHERE a.sanctioned_amount > 0 AND t.is_active = 1 AND t.taluka_name = '" . $talukaEsc . "'
+        WHERE a.sanctioned_amount > 0 AND u.taluka = '" . $talukaEsc . "'
         GROUP BY a.id
         ORDER BY (a.amount_spent / a.sanctioned_amount) DESC
         LIMIT 1";
