@@ -61,8 +61,27 @@ $query = "
 ";
 $result = mysqli_query($conn, $query);
 
+// Fetch ceo types for fallback
+$ceo_types = [];
+$c_res = mysqli_query($conn, "SELECT TRIM(work_name) as wn, TRIM(work_type) as wt FROM ceo_create_stage");
+if ($c_res) {
+    while($cr = mysqli_fetch_assoc($c_res)) {
+        $ceo_types[$cr['wn']] = $cr['wt'];
+    }
+}
+
 if ($result) {
     while($row = mysqli_fetch_assoc($result)) {
+        // Fix work type if empty
+        $wt = trim($row['work_type']);
+        if (empty($wt) && isset($ceo_types[trim($row['work_name'])])) {
+            $wt = $ceo_types[trim($row['work_name'])];
+        }
+        if (empty($wt)) $wt = 'CIVILIAN';
+        
+        $wt_upper = strtoupper($wt);
+        $row['work_type'] = ($wt_upper === 'CIVILIAN') ? 'CIVILIAN' : 'NON-CIVILIAN';
+        
         // Calculate status
         $percent = (float)$row['total_percent'];
         if ($percent >= 100) {

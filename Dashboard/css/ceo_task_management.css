@@ -216,7 +216,8 @@ body.ceo-dashboard-page .row {
 
 /* Table Header and styling */
 #tasksTable thead th {
-    background-color: #213c4c !important;
+    background: linear-gradient(135deg, #6420a5 0%, #8a45b8 100%) !important;
+    border: none !important;
     color: #ffffff !important;
     font-weight: 600;
     font-family: 'Outfit', sans-serif;
@@ -227,7 +228,7 @@ body.ceo-dashboard-page .row {
 }
 
 #tasksTable thead th.sortable:hover {
-    background-color: #2b495b !important;
+    background: linear-gradient(135deg, #7b29cb 0%, #a252d4 100%) !important;
 }
 
 #tasksTable thead th i.sort-icon {

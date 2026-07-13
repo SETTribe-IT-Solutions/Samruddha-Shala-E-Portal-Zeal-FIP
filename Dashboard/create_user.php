@@ -60,12 +60,32 @@ if (isset($_POST['update_user']) && $isAdmin) {
 	$name = trim($_POST['name'] ?? '');
 	$email = trim($_POST['email'] ?? '');
 	$isActive = isset($_POST['is_active']) ? 1 : 0;
+	$hasMobile = in_array('mobile', $userColumns, true);
+	$mobile = trim($_POST['mobile'] ?? '');
 
 	if ($username === '' || $password === '' || $name === '') {
 		$_SESSION['error_msg'] = "Username, Password, and Full Name are required.";
 	} elseif ($role === 'HM' && (empty($_POST['taluka']) || empty($_POST['school_name']))) {
 		$_SESSION['error_msg'] = "Taluka and School are required for Headmaster.";
+	} elseif ($hasMobile && $mobile !== '' && !preg_match('/^[0-9]{10,15}$/', $mobile)) {
+		$_SESSION['error_msg'] = "Please enter a valid mobile number (10 to 15 digits).";
 	} else {
+		if ($hasMobile && $mobile !== '') {
+			$checkMobileStmt = $conn->prepare('SELECT COUNT(*) AS cnt FROM users WHERE mobile = ? AND id != ?');
+			if ($checkMobileStmt) {
+				$checkMobileStmt->bind_param('si', $mobile, $editId);
+				$checkMobileStmt->execute();
+				$checkMobileResult = $checkMobileStmt->get_result();
+				$existingMobile = $checkMobileResult ? (int) ($checkMobileResult->fetch_assoc()['cnt'] ?? 0) : 0;
+				$checkMobileStmt->close();
+				if ($existingMobile > 0) {
+					$_SESSION['error_msg'] = 'Mobile number already exists for another user.';
+					header("Location: create_user.php");
+					exit();
+				}
+			}
+		}
+
 		$emailSql = "";
 		if (in_array('email', $userColumns, true)) {
 			$emailSql = ", email = ?";
@@ -78,8 +98,12 @@ if (isset($_POST['update_user']) && $isAdmin) {
 		if (in_array('school_name', $userColumns, true)) {
 			$schoolSql = ", school_name = ?";
 		}
+		$mobileSql = "";
+		if ($hasMobile) {
+			$mobileSql = ", mobile = ?";
+		}
 		
-		$sql = "UPDATE users SET username = ?, password = ?, role = ?, name = ?, is_active = ?" . $emailSql . $talukaSql . $schoolSql . " WHERE id = ?";
+		$sql = "UPDATE users SET username = ?, password = ?, role = ?, name = ?, is_active = ?" . $emailSql . $talukaSql . $schoolSql . $mobileSql . " WHERE id = ?";
 		$stmt = $conn->prepare($sql);
 		if ($stmt) {
 			$params = [$username, $password, $role, $name, $isActive];
@@ -95,6 +119,10 @@ if (isset($_POST['update_user']) && $isAdmin) {
 			}
 			if (in_array('school_name', $userColumns, true)) {
 				$params[] = ($role === 'HM' && !empty($_POST['school_name'])) ? trim($_POST['school_name']) : null;
+				$types .= "s";
+			}
+			if ($hasMobile) {
+				$params[] = $mobile !== '' ? $mobile : null;
 				$types .= "s";
 			}
 			
@@ -158,6 +186,14 @@ if (!in_array('taluka', $userColumns, true)) {
 	}
 }
 
+if (!in_array('mobile', $userColumns, true)) {
+	if ($conn->query("ALTER TABLE users ADD COLUMN mobile VARCHAR(20) NULL UNIQUE")) {
+		$userColumns[] = 'mobile';
+	} else {
+		$errors[] = 'Unable to add mobile column to users table.';
+	}
+}
+
 $hasUsername = in_array('username', $userColumns, true);
 $hasPassword = in_array('password', $userColumns, true);
 $hasRole = in_array('role', $userColumns, true);
@@ -165,6 +201,7 @@ $hasName = in_array('name', $userColumns, true);
 $hasSchoolName = in_array('school_name', $userColumns, true);
 $hasTaluka = in_array('taluka', $userColumns, true);
 $hasIsActive = in_array('is_active', $userColumns, true);
+$hasMobile = in_array('mobile', $userColumns, true);
 
 if ($hasRole && $hasUsername) {
 	$conn->query("UPDATE users SET role = 'Sachiv' WHERE username = 'Sachiv' AND role <> 'Sachiv'");
@@ -183,9 +220,9 @@ if ($hasRole && $hasUsername) {
 	}
 }
 
-// Remove updated_date / updated_at / reset_token / token_expiry columns from table view
+// Remove updated_date / updated_at / reset_token / token_expiry / otp / otp_expiry columns from table view
 $displayColumns = array_filter($displayColumns, function($col) {
-	return !in_array($col, ['updated_date', 'updated_at', 'reset_token', 'token_expiry'], true);
+	return !in_array($col, ['updated_date', 'updated_at', 'reset_token', 'token_expiry', 'otp', 'otp_expiry'], true);
 });
 $displayColumns = array_values($displayColumns);
 
@@ -207,6 +244,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 	$newSchoolName = trim($_POST['school_name'] ?? '');
 	$newTaluka = trim($_POST['taluka'] ?? '');
 	$isActive = isset($_POST['is_active']) ? 1 : 0;
+	$newMobile = isset($_POST['mobile']) ? trim($_POST['mobile']) : '';
+	$newEmail = isset($_POST['email']) ? trim($_POST['email']) : '';
+	$hasEmail = in_array('email', $userColumns, true);
 
 	if (!$hasUsername || !$hasPassword) {
 		$errors[] = 'The users table does not support username/password based creation.';
@@ -241,6 +281,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 		}
 	}
 
+	if ($hasMobile && $newMobile !== '' && !preg_match('/^[0-9]{10,15}$/', $newMobile)) {
+		$errors[] = 'Please enter a valid mobile number (10 to 15 digits).';
+	}
+
+	if ($hasEmail && $newEmail !== '') {
+		if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+			$errors[] = 'Please enter a valid email address.';
+		}
+	}
+
 	if (empty($errors)) {
 		$checkStmt = $conn->prepare('SELECT COUNT(*) AS cnt FROM users WHERE username = ?');
 		if ($checkStmt) {
@@ -255,6 +305,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 			}
 		} else {
 			$errors[] = 'Unable to validate username uniqueness.';
+		}
+	}
+
+	if (empty($errors) && $hasMobile && $newMobile !== '') {
+		$checkMobileStmt = $conn->prepare('SELECT COUNT(*) AS cnt FROM users WHERE mobile = ?');
+		if ($checkMobileStmt) {
+			$checkMobileStmt->bind_param('s', $newMobile);
+			$checkMobileStmt->execute();
+			$checkMobileResult = $checkMobileStmt->get_result();
+			$existingMobile = $checkMobileResult ? (int) ($checkMobileResult->fetch_assoc()['cnt'] ?? 0) : 0;
+			$checkMobileStmt->close();
+
+			if ($existingMobile > 0) {
+				$errors[] = 'Mobile number already exists. Please choose another one.';
+			}
+		} else {
+			$errors[] = 'Unable to validate mobile number uniqueness.';
 		}
 	}
 
@@ -282,6 +349,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 		if ($hasSchoolName) {
 			$cols[] = 'school_name';
 			$vals[] = ($newRole === 'HM' && $newSchoolName !== '') ? $newSchoolName : null;
+			$types .= 's';
+		}
+		if ($hasEmail && $newEmail !== '') {
+			$cols[] = 'email';
+			$vals[] = $newEmail;
+			$types .= 's';
+		}
+		if ($hasMobile && $newMobile !== '') {
+			$cols[] = 'mobile';
+			$vals[] = $newMobile;
 			$types .= 's';
 		}
 		if ($hasIsActive) {
@@ -313,7 +390,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_user']) && $is
 }
 
 if (in_array('id', $userColumns, true)) {
-	$usersResult = $conn->query('SELECT * FROM users ORDER BY id ASC');
+	$usersResult = $conn->query('SELECT * FROM users ORDER BY id DESC');
 } else {
 	$usersResult = $conn->query('SELECT * FROM users');
 }
@@ -886,10 +963,24 @@ if ($usersResult) {
 										<label class="form-label fw-semibold" for="username" data-i18n="lblUsername">Username</label>
 										<input type="text" id="username" name="username" class="form-control" placeholder="Enter username" required>
 									</div>
+									<?php if ($hasMobile): ?>
+										<div class="col-md-6 mb-3">
+											<label class="form-label fw-semibold" for="mobile" data-i18n="lblMobile">Mobile Number</label>
+											<input type="text" id="mobile" name="mobile" class="form-control" placeholder="Enter mobile number">
+										</div>
+									<?php endif; ?>
+								</div>
+								<div class="row">
 									<div class="col-md-6 mb-3">
 										<label class="form-label fw-semibold" for="password" data-i18n="lblPassword">Password</label>
 										<input type="text" id="password" name="password" class="form-control" placeholder="Enter password" required>
 									</div>
+									<?php if (in_array('email', $userColumns, true)): ?>
+										<div class="col-md-6 mb-3">
+											<label class="form-label fw-semibold" for="email" data-i18n="lblEmail">Email Address</label>
+											<input type="email" id="email" name="email" class="form-control" placeholder="Enter email address">
+										</div>
+									<?php endif; ?>
 								</div>
 								<?php if ($hasIsActive): ?>
 									<div class="mb-3">
@@ -930,6 +1021,7 @@ if ($usersResult) {
 												elseif ($column === 'role') $i18nKey = 'lblRole';
 												elseif ($column === 'school_name') $i18nKey = 'lblSchoolName';
 												elseif ($column === 'is_active') $i18nKey = 'thStatus';
+												elseif ($column === 'mobile') $i18nKey = 'lblMobile';
 												?>
 												<th>
 													<?php if ($i18nKey): ?>
@@ -959,7 +1051,10 @@ if ($usersResult) {
 													data-is-active="<?php echo htmlspecialchars($userRow['is_active'] ?? '0'); ?>"
 													data-email="<?php echo htmlspecialchars($userRow['email'] ?? ''); ?>"
 													data-taluka="<?php echo htmlspecialchars($userRow['taluka'] ?? ''); ?>"
-													data-school-name="<?php echo htmlspecialchars($userRow['school_name'] ?? ''); ?>">
+													data-school-name="<?php echo htmlspecialchars($userRow['school_name'] ?? ''); ?>"
+													<?php if ($hasMobile): ?>
+														data-mobile="<?php echo htmlspecialchars($userRow['mobile'] ?? ''); ?>"
+													<?php endif; ?>>
 													<?php foreach ($displayColumns as $column): ?>
 														<?php $cellValue = $userRow[$column] ?? ''; ?>
 														<td>
@@ -1258,6 +1353,9 @@ if ($usersResult) {
 				if (document.getElementById('edit_email')) {
 					document.getElementById('edit_email').value = row.dataset.email;
 				}
+				if (document.getElementById('edit_mobile')) {
+					document.getElementById('edit_mobile').value = row.dataset.mobile || '';
+				}
 				if (document.getElementById('edit_is_active')) {
 					document.getElementById('edit_is_active').checked = (row.dataset.isActive === '1');
 				}
@@ -1342,6 +1440,12 @@ if ($usersResult) {
 								<label class="form-label" for="edit_username">Username</label>
 								<input type="text" id="edit_username" name="username" class="form-control" placeholder="Enter username" required>
 							</div>
+							<?php if ($hasMobile): ?>
+								<div class="col-12">
+									<label class="form-label" for="edit_mobile">Mobile Number</label>
+									<input type="text" id="edit_mobile" name="mobile" class="form-control" placeholder="Enter mobile number">
+								</div>
+							<?php endif; ?>
 							<div class="col-12">
 								<label class="form-label" for="edit_password">Password</label>
 								<input type="text" id="edit_password" name="password" class="form-control" placeholder="Enter password" required>
@@ -1385,6 +1489,8 @@ if ($usersResult) {
 			lblRole: { mar: 'भूमिका / पद', eng: 'Role' },
 			lblFullName: { mar: 'पूर्ण नाव', eng: 'Full Name' },
 			lblUsername: { mar: 'युझरनेम', eng: 'Username' },
+			lblMobile: { mar: 'मोबाईल नंबर', eng: 'Mobile Number' },
+			lblEmail: { mar: 'ईमेल पत्ता', eng: 'Email Address' },
 			lblPassword: { mar: 'पासवर्ड', eng: 'Password' },
 			lblActive: { mar: 'सक्रिय', eng: 'Active' },
 			btnCreateAccount: { mar: 'अकाऊंट तयार करा', eng: 'Create User' },
@@ -1491,6 +1597,7 @@ if ($usersResult) {
 					pageLength: 10,
 					searching: true,
 					ordering: true,
+					order: [[0, 'desc']],
 					info: true,
 					paging: true,
 					language: dtLanguage

@@ -44,9 +44,19 @@ if ($conn) {
         JOIN talukas_school_data t ON t.id = unique_works.id
         LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
         GROUP BY t.id, t.taluka_name, t.school_name, t.work_type, t.work_name
-        ORDER BY t.id ASC
+        ORDER BY t.id DESC
     ";
     $res = mysqli_query($conn, $query);
+    
+    // Fetch ceo types for fallback
+    $ceo_types = [];
+    $c_res = mysqli_query($conn, "SELECT TRIM(work_name) as wn, TRIM(work_type) as wt FROM ceo_create_stage");
+    if ($c_res) {
+        while($cr = mysqli_fetch_assoc($c_res)) {
+            $ceo_types[$cr['wn']] = $cr['wt'];
+        }
+    }
+
     if ($res) {
         $index = 0;
         while ($row = mysqli_fetch_assoc($res)) {
@@ -86,8 +96,15 @@ if ($conn) {
             $row['duration_days'] = $duration;
             $row['overdue_days'] = 0;
             
-            $wtype = ($row['work_type'] == 'CIVILIAN' || empty($row['work_type'])) ? 'CIVILIAN' : $row['work_type'];
-            $row['display_wtype'] = $wtype;
+            // Fix work type if empty
+            $wt = trim($row['work_type']);
+            if (empty($wt) && isset($ceo_types[trim($row['work_name'])])) {
+                $wt = $ceo_types[trim($row['work_name'])];
+            }
+            if (empty($wt)) $wt = 'CIVILIAN';
+            
+            $wt_upper = strtoupper($wt);
+            $row['display_wtype'] = ($wt_upper === 'CIVILIAN') ? 'CIVILIAN' : 'NON-CIVILIAN';
             
             $works[] = $row;
             $index++;
@@ -605,18 +622,20 @@ $count_total = count($works);
                                 
                                 imageBtn = '';
                                 
-                                imageHtml = '<div id="' + uniqueId + '" class="mt-3 bg-white p-2 rounded-3 border shadow-sm">';
-                                imageHtml += '  <div class="d-flex flex-column align-items-center mb-2">';
+                                imageHtml = '<div id="' + uniqueId + '" class="mt-3 bg-white p-3 rounded-3 border shadow-sm">';
+                                imageHtml += '  <div class="d-flex overflow-auto gap-2 pb-2 mb-2 justify-content-center" style="white-space: nowrap; max-width: 100%;">';
                                 
-                                let imgUrl = '../' + validImages[0];
-                                imageHtml += '      <img src="' + imgUrl + '" alt="Live Location Photo" class="rounded-2 shadow-sm" style="height: 160px; object-fit: cover; border: 2px solid #f1f5f9; width: 100%; max-width: 240px;" onerror="this.style.display=\'none\';">';
+                                validImages.forEach(img => {
+                                    let imgUrl = '../' + img;
+                                    imageHtml += '      <img src="' + imgUrl + '" alt="Live Location Photo" class="rounded-2 shadow-sm d-inline-block" style="height: 160px; width: 240px; object-fit: cover; border: 2px solid #f1f5f9; flex-shrink: 0;" onerror="this.style.display=\'none\';">';
+                                });
                                 
-                                imageHtml += '      <div class="mt-2 text-center" style="font-size: 11.5px; color: #475569; background: #f8fafc; padding: 6px 12px; border-radius: 6px; border: 1px solid #e2e8f0; width: 100%; max-width: 240px;">';
+                                imageHtml += '  </div>';
+                                imageHtml += '  <div class="d-flex flex-column align-items-center">';
+                                imageHtml += '      <div class="text-center" style="font-size: 11.5px; color: #475569; background: #f8fafc; padding: 6px 12px; border-radius: 6px; border: 1px solid #e2e8f0; width: 100%; max-width: 280px;">';
                                 imageHtml += '          <div class="mb-1 fw-bold text-dark"><i class="fa-solid fa-location-dot text-danger me-1"></i> Verified Geo-Tagged Location</div>';
                                 imageHtml += '          <div style="color: #6a1b9a;"><i class="fa-regular fa-calendar-check me-1"></i> ' + stage.updated_date + '</div>';
                                 imageHtml += '      </div>';
-                                
-                                imageHtml += '  </div>';
                                 imageHtml += '  </div>';
                                 imageHtml += '</div>';
                             }

@@ -20,8 +20,8 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="css/style.css?v=<?php echo time(); ?>" rel="stylesheet">
-    <link href="../css/sidebar.css" rel="stylesheet">
-    <link rel="stylesheet" href="css/ceo_task_management.css">
+    <link href="../css/sidebar.css?v=<?php echo time(); ?>" rel="stylesheet">
+    <link rel="stylesheet" href="css/ceo_task_management.css?v=<?php echo time(); ?>">
 </head>
 <body class="ceo-dashboard-page">
     <div id="wrapper">
@@ -45,8 +45,8 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     <div class="ms-2 d-flex align-items-center flex-shrink-0">
                         <!-- Language Switcher Buttons -->
                         <div class="d-flex align-items-center gap-2 flex-wrap language-switcher me-3">
-                            <button type="button" id="langMarBtn" class="btn btn-sm btn-primary" style="font-family: 'Outfit', sans-serif; font-weight: 600; min-width: 80px;">मराठी</button>
-                            <button type="button" id="langEngBtn" class="btn btn-sm btn-outline-primary" style="font-family: 'Outfit', sans-serif; font-weight: 600; min-width: 80px;">English</button>
+                            <button type="button" id="langMarBtn" translate="no" class="btn btn-sm btn-primary" style="font-family: 'Outfit', sans-serif; font-weight: 600; min-width: 80px;">मराठी</button>
+                            <button type="button" id="langEngBtn" translate="no" class="btn btn-sm btn-outline-primary" style="font-family: 'Outfit', sans-serif; font-weight: 600; min-width: 80px;">English</button>
                         </div>
                         <div class="position-relative me-3">
                             <a href="ceo_alerts.php" class="btn btn-link text-dark p-1 text-decoration-none" id="notifBellButton" title="View Alerts & Notifications">
@@ -63,21 +63,18 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
 
             <div class="container-fluid p-4">
                 <div class="card p-4 main-report-card shadow-sm border-0">
-                    <!-- Title -->
-                    <h3 id="reportTitle" class="fw-bold text-center mb-4 pb-2 position-relative" style="color: #2d064d; font-family: 'Outfit', sans-serif; font-size: 2.2rem; letter-spacing: -0.5px;">
-                        टप्प्यांचा अहवाल
-                        <div class="title-underline bg-primary mx-auto mt-2" style="width: 80px; height: 4px; border-radius: 2px;"></div>
-                    </h3>
-
-                    <!-- Search and Action Buttons Row -->
+                    <!-- Title, Search, and Action Buttons Row -->
                     <div class="row g-3 align-items-center mb-4 d-print-none">
-                        <div class="col-md-5">
+                        <div class="col-md-3">
+                            <h4 id="reportTitle" class="fw-bold mb-0" style="color: #2d064d; font-family: 'Outfit', sans-serif;">टप्प्यांचा अहवाल</h4>
+                        </div>
+                        <div class="col-md-3">
                             <div class="search-box-wrapper position-relative">
                                 <i class="fa-solid fa-magnifying-glass search-icon"></i>
                                 <input type="text" id="taskSearchInput" class="form-control rounded-3" placeholder="काम शोधा...">
                             </div>
                         </div>
-                        <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end">
+                        <div class="col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
                             <a href="ceo_create_work.php" id="btnCreateWorkLink" class="btn btn-action btn-action-create px-3 py-2 text-decoration-none text-white d-flex align-items-center">
                                 <i class="fa-solid fa-plus me-2"></i>नवीन काम तयार करा
                             </a>
@@ -297,22 +294,9 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
             let sortField = 'sr'; // Default sort
             let sortDirection = 'asc'; // Default direction
             
-<<<<<<< LanguageIconCEOpage
             let currentLang = localStorage.getItem("ceoLang") || "mar";
             if (currentLang === "mr") currentLang = "mar";
             if (currentLang === "en") currentLang = "eng";
-=======
-            // Read language setting, synchronizing with the global "ceoLang" key
-            let currentLang = "mr";
-            const globalLang = localStorage.getItem("ceoLang");
-            if (globalLang === "eng") {
-                currentLang = "en";
-            } else if (globalLang === "mar") {
-                currentLang = "mr";
-            } else {
-                currentLang = localStorage.getItem("ceo_task_management_lang") || "mr";
-            }
->>>>>>> dev
             
             // Translations
             const translations = {
@@ -369,7 +353,6 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     alertEditErrorText: "सुधारित करताना त्रुटी आली: ",
                     alertTotalNot100: "सर्व टप्प्यांची एकूण टक्केवारी १००% असणे आवश्यक आहे.",
                     alertRequiredFields: "कृपया सर्व आवश्यक फील्ड भरा.",
-<<<<<<< LanguageIconCEOpage
                     // Sidebar
                     sideDashboard: 'CEO डॅशबोर्ड',
                     sideCreateStages: 'टप्पे तयार करा',
@@ -378,16 +361,6 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     sideFundingReport: 'निधी अहवाल',
                     sideCreateUser: 'युझर तयार करा',
                     sideFundUtil: 'निधी वापर तपशील'
-=======
-                    // Sidebar keys
-                    sideDashboard: "CEO डॅशबोर्ड",
-                    sideCreateStages: "टप्पे तयार करा",
-                    sideStagesReport: "टप्प्यांचा अहवाल",
-                    sideWorkReport: "कामाचा अहवाल",
-                    sideFundingReport: "निधी अहवाल",
-                    sideCreateUser: "युझर तयार करा",
-                    sideFundUtil: "निधी वापर तपशील"
->>>>>>> dev
                 },
                 eng: {
                     navbarHeader: "Stages Report",
@@ -442,7 +415,6 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     alertEditErrorText: "Failed to update work: ",
                     alertTotalNot100: "Total stages percentage must equal exactly 100%.",
                     alertRequiredFields: "Please fill in all required fields.",
-<<<<<<< LanguageIconCEOpage
                     // Sidebar
                     sideDashboard: 'CEO Dashboard',
                     sideCreateStages: 'Create Stages',
@@ -451,16 +423,6 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     sideFundingReport: 'Funding Report',
                     sideCreateUser: 'Create User',
                     sideFundUtil: 'Fund Utilization Details'
-=======
-                    // Sidebar keys
-                    sideDashboard: "CEO Dashboard",
-                    sideCreateStages: "Create Stages",
-                    sideStagesReport: "Stages Report",
-                    sideWorkReport: "Work Report",
-                    sideFundingReport: "Funding Report",
-                    sideCreateUser: "Create User",
-                    sideFundUtil: "Fund Utilization Details"
->>>>>>> dev
                 }
             };
  
@@ -525,7 +487,6 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
             // Apply translations dynamically
             function applyLanguage(lang) {
                 currentLang = lang;
-<<<<<<< LanguageIconCEOpage
                 localStorage.setItem("ceoLang", lang);
                 const t = translations[lang];
 
@@ -534,15 +495,8 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                 document.getElementById('langMarBtn').classList.toggle('btn-outline-primary', lang !== 'mar');
                 document.getElementById('langEngBtn').classList.toggle('btn-primary', lang === 'eng');
                 document.getElementById('langEngBtn').classList.toggle('btn-outline-primary', lang !== 'eng');
-
-=======
-                localStorage.setItem("ceo_task_management_lang", lang);
-                localStorage.setItem("ceoLang", lang === "en" ? "eng" : "mar");
-                const t = translations[lang];
- 
->>>>>>> dev
                 pageMainHeader.textContent = t.navbarHeader;
-                reportTitle.innerHTML = `${t.reportTitle} <div class="title-underline bg-primary mx-auto mt-2" style="width: 80px; height: 4px; border-radius: 2px;"></div>`;
+                reportTitle.textContent = t.reportTitle;
                 taskSearchInput.placeholder = t.searchPlaceholder;
                 btnCreateWorkLink.innerHTML = t.btnCreateWork;
                 btnExportExcel.innerHTML = t.btnExportExcel;
@@ -610,19 +564,11 @@ if (!isset($_SESSION['role']) || strtoupper($_SESSION['role']) !== 'CEO') {
                     window.updateSidebarLanguage(lang);
                 }
             }
-<<<<<<< LanguageIconCEOpage
-
             document.getElementById('langMarBtn').addEventListener('click', function() {
                 applyLanguage('mar');
             });
             document.getElementById('langEngBtn').addEventListener('click', function() {
                 applyLanguage('eng');
-=======
- 
-            langSelect.value = currentLang;
-            langSelect.addEventListener('change', function(e) {
-                applyLanguage(e.target.value);
->>>>>>> dev
             });
             
             // Set initial state

@@ -2,6 +2,12 @@
 session_start();
 require_once 'include/dbConfig.php';
 
+// Ensure 'mobile' column exists in 'users' table
+$checkCol = $conn->query("SHOW COLUMNS FROM users LIKE 'mobile'");
+if ($checkCol && $checkCol->num_rows === 0) {
+    $conn->query("ALTER TABLE users ADD COLUMN mobile VARCHAR(20) NULL UNIQUE");
+}
+
 $message = '';
 
 /* LOGIN */
@@ -14,11 +20,11 @@ if(isset($_POST['login']))
     {
         $stmt = $conn->prepare(
             "SELECT * FROM users
-             WHERE BINARY username = ?
+             WHERE (BINARY username = ? OR mobile = ?)
              AND is_active = 1"
         );
 
-        $stmt->bind_param("s", $username);
+        $stmt->bind_param("ss", $username, $username);
         $stmt->execute();
 
         $result = $stmt->get_result();

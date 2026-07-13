@@ -1,5 +1,6 @@
 <?php
 session_start();
+
 if (empty($_SESSION['user_id']) || empty($_SESSION['username'])) {
     header("Location: ../login.php");
     exit();
@@ -11,558 +12,523 @@ if ($_SESSION['role'] !== 'CEO') {
 
 require_once '../include/dbConfig.php';
 
-// Fetch distinct talukas for dropdown
+$works = [];
 $talukas = [];
-$talukaSql = "SELECT DISTINCT taluka_name FROM talukas_school_data WHERE is_active = 1 ORDER BY taluka_name";
-$talukaRes = $conn->query($talukaSql);
-if ($talukaRes) {
-    while ($row = $talukaRes->fetch_assoc()) {
-        $talukas[] = $row['taluka_name'];
+$taluka_schools = [];
+
+if ($conn) {
+    $query = "
+        SELECT 
+            t.id as work_id,
+            t.taluka_name,
+            t.school_name,
+            t.taluka_name_mr,
+            t.school_name_mr,
+            t.work_type,
+            t.work_name,
+            COALESCE(SUM(p.progress_percentage), 0) as total_percent,
+            MIN(DATE(p.updated_date)) as first_update_date,
+            DATEDIFF(CURRENT_DATE(), MIN(DATE(p.updated_date))) as active_duration_days
+        FROM (
+            SELECT MIN(id) as id 
+            FROM talukas_school_data 
+            WHERE work_name IS NOT NULL AND work_name != '' 
+            GROUP BY TRIM(work_name), TRIM(work_type), TRIM(taluka_name), TRIM(school_name)
+        ) as unique_works
+        JOIN talukas_school_data t ON t.id = unique_works.id
+        LEFT JOIN hm_work_progress p ON t.id = p.work_id AND p.is_completed = 1
+        GROUP BY t.id, t.taluka_name, t.school_name, t.work_type, t.work_name
+        ORDER BY t.id DESC
+    ";
+    $res = mysqli_query($conn, $query);
+    
+    // Fetch ceo types for fallback
+    $ceo_types = [];
+    $c_res = mysqli_query($conn, "SELECT TRIM(work_name) as wn, TRIM(work_type) as wt FROM ceo_create_stage");
+    if ($c_res) {
+        while($cr = mysqli_fetch_assoc($c_res)) {
+            $ceo_types[$cr['wn']] = $cr['wt'];
+        }
+    }
+
+    if ($res) {
+        while ($row = mysqli_fetch_assoc($res)) {
+            $tName = $row['taluka_name'];
+            $sName = $row['school_name'];
+            $tNameMr = $row['taluka_name_mr'] ?? $tName;
+            $sNameMr = $row['school_name_mr'] ?? $sName;
+            
+            // Add dual names to data structure
+            $row['taluka_name_mr'] = $tNameMr;
+            $row['school_name_mr'] = $sNameMr;
+            
+            if (!empty($tName) && !in_array($tName, $talukas)) {
+                $talukas[] = $tName;
+            }
+            if (!empty($tName) && !empty($sName)) {
+                if (!isset($taluka_schools[$tName])) {
+                    $taluka_schools[$tName] = [];
+                }
+                if (!in_array($sName, $taluka_schools[$tName])) {
+                    $taluka_schools[$tName][] = $sName;
+                }
+            }
+            
+            $percent = (float)$row['total_percent'];
+            if ($percent >= 100) {
+                $row['mock_status'] = "Completed";
+            } elseif ($percent > 0) {
+                $row['mock_status'] = "In Progress";
+            } else {
+                $row['mock_status'] = "Pending";
+            }
+            
+            $duration = is_numeric($row['active_duration_days']) ? $row['active_duration_days'] : 0;
+            if ($percent > 0 && $duration == 0) $duration = 1;
+            
+            $row['duration_days'] = $duration;
+            $row['overdue_days'] = 0;
+            
+            // Fix work type if empty
+            $wt = trim($row['work_type']);
+            if (empty($wt) && isset($ceo_types[trim($row['work_name'])])) {
+                $wt = $ceo_types[trim($row['work_name'])];
+            }
+            if (empty($wt)) $wt = 'CIVILIAN';
+            
+            $wt_upper = strtoupper($wt);
+            $row['display_wtype'] = ($wt_upper === 'CIVILIAN') ? 'CIVILIAN' : 'NON-CIVILIAN';
+            
+            $works[] = $row;
+        }
     }
 }
+sort($talukas);
 
-// Fetch all schools and their talukas for dynamic dropdown filtering
-$schoolsList = [];
-$schoolSql = "SELECT DISTINCT school_name, taluka_name FROM talukas_school_data WHERE is_active = 1 ORDER BY school_name";
-$schoolRes = $conn->query($schoolSql);
-if ($schoolRes) {
-    while ($row = $schoolRes->fetch_assoc()) {
-        $schoolsList[] = $row;
-    }
-}
-
-// Fetch report rows by joining talukas_school_data and hm_work_progress
-$reportRows = [];
-$reportSql = "SELECT 
-                t.id,
-                t.school_name,
-                t.taluka_name,
-                t.work_type,
-                t.work_name,
-                COALESCE(p.progress_percentage, 0) AS progress_percentage
-            FROM talukas_school_data t
-            LEFT JOIN (
-                SELECT work_id, MAX(progress_percentage) AS progress_percentage
-                FROM hm_work_progress
-                GROUP BY work_id
-            ) p ON t.id = p.work_id
-            WHERE t.is_active = 1
-            ORDER BY t.taluka_name ASC, t.school_name ASC";
-
-$reportRes = $conn->query($reportSql);
-if ($reportRes) {
-    while ($row = $reportRes->fetch_assoc()) {
-        $row['progress_percentage'] = (float)$row['progress_percentage'];
-        $reportRows[] = $row;
-    }
-}
-
-// Fetch detailed stages of each school work for view modal details
-$stagesByWork = [];
-$stagesSql = "SELECT work_id, stage_no, stage_name, is_completed, progress_percentage, updated_date 
-              FROM hm_work_progress 
-              ORDER BY work_id, stage_no ASC";
-$stagesRes = $conn->query($stagesSql);
-if ($stagesRes) {
-    while ($row = $stagesRes->fetch_assoc()) {
-        $row['progress_percentage'] = (float)$row['progress_percentage'];
-        $row['is_completed'] = (int)$row['is_completed'];
-        $stagesByWork[$row['work_id']][] = $row;
-    }
-}
+$count_total = count($works);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Work Report - Samruddha Shala E-Portal</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="css/style.css?v=<?php echo time(); ?>" rel="stylesheet">
-    <link href="../css/sidebar.css" rel="stylesheet">
-    <link href="css/ceo_dashboard.css?v=3" rel="stylesheet">
-    <style>
-        body.ceo-dashboard-page { background: #f4f7fb; font-family: 'Outfit', sans-serif; }
-        .dashboard-card { border-radius: 24px; border: 1px solid rgba(226, 232, 240, 0.95); box-shadow: 0 18px 36px rgba(61, 84, 117, 0.08); background: #ffffff; }
-        .language-switcher .btn { min-width: 100px; }
-        .table thead th { background: #f7f3ff; color: #4c2a7a; border-bottom: 0; padding: 15px; }
-        .table tbody td { padding: 15px; border-bottom: 1px solid rgba(226, 232, 240, 0.6); vertical-align: middle; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Samruddha Shala E-Portal - Work Master</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="../css/sidebar.css" rel="stylesheet">
+<link rel="stylesheet" href="css/sachiv_dashboard.css?v=<?php echo time(); ?>">
+
+<link rel="stylesheet" href="../css/sachiv_work_master.css?v=<?php echo time(); ?>">
 </head>
-<body class="ceo-dashboard-page">
-    <div id="wrapper">
-        <?php include '../include/sidebar.php'; ?>
-        <div id="content">
-            <div class="ceo-fixed-header">
-                <?php include '../include/website_header.php'; ?>
-            </div>
+<body class="sachiv-dashboard-page ceo-dashboard-page">
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-            <!-- Top Header Navbar -->
-            <nav class="navbar navbar-expand-lg navbar-light p-3 mb-4" style="background: rgba(255,255,255,0.92); border-radius: 22px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);">
-                <div class="container-fluid px-2">
-                    <div class="d-flex align-items-center flex-grow-1 gap-3">
-                        <button class="btn btn-light d-lg-none me-2 shadow-sm border-0 d-flex justify-content-center align-items-center" style="width: 42px; height: 42px; background: linear-gradient(135deg, #7f2ab3 0%, #f3be46 100%); color: white;" type="button" id="mobileSidebarToggle" aria-label="Toggle Sidebar">
-                            <i class="fa-solid fa-bars fs-6"></i>
+<div id="wrapper">
+    <!-- SIDEBAR -->
+    <?php include '../include/sidebar.php'; ?>
+
+    <!-- Page Content -->
+    <div id="content">
+        <!-- HEADER -->
+        <div class="sachiv-fixed-header ceo-fixed-header">
+            <?php include '../include/website_header.php'; ?>
+        </div>
+
+        <!-- CONTENT AREA -->
+        <div class="content-area">
+            
+            <div class="main-card">
+                <div class="d-flex align-items-center justify-content-start justify-content-lg-center mb-3">
+                    <button class="btn btn-light d-lg-none shadow-sm border-0 d-flex justify-content-center align-items-center me-3 flex-shrink-0" style="width: 44px; height: 44px; background: linear-gradient(135deg, #6420a5 0%, #efbc4d 100%); color: white; border-radius: 12px;" type="button" id="menuToggle" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars fs-5"></i>
+                    </button>
+                    <h3 class="page-title m-0">Work Report</h3>
+                </div>
+                <div class="title-underline"></div>
+
+                <!-- Controls Top Row -->
+                <div class="d-flex flex-wrap justify-content-between mb-4 gap-3">
+                    <div class="d-flex gap-3 flex-grow-1" style="max-width: 800px;">
+                        <div class="input-group" style="flex: 2;">
+                            <button class="input-group-text bg-transparent border-end-0 text-muted" type="button" onclick="handleFilterChange()" style="cursor: pointer;"><i class="fa-solid fa-magnifying-glass"></i></button>
+                            <input type="text" class="form-control border-start-0 search-input ps-0" id="filterWorkName" placeholder="Search Work, Taluka or School..." onkeyup="handleFilterChange()" onchange="handleFilterChange()">
+                        </div>
+                        <select class="form-select" id="filterTaluka" style="flex: 1;">
+                            <option value="">Select Taluka</option>
+                            <?php foreach($talukas as $t) { echo '<option value="'.htmlspecialchars($t).'">'.htmlspecialchars($t).'</option>'; } ?>
+                        </select>
+                        <select class="form-select" id="filterSchool" style="flex: 1;" onchange="handleFilterChange()">
+                            <option value="">Select School</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button class="btn btn-export rounded-2 shadow-sm" id="btnExport">
+                            <i class="fa-solid fa-file-excel me-2"></i> Export to Excel
                         </button>
-                        <div>
-                            <h4 class="fw-bold mb-1 text-truncate" id="pageMainHeader" data-i18n="navTitle">Work Report</h4>
-                            <p class="mb-0 text-muted" style="font-size: 0.95rem;" id="pageMainDescription" data-i18n="navDescription">School-wise work progress and stages report.</p>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center gap-2 flex-wrap language-switcher">
-                        <button id="langMarBtn" class="btn btn-sm btn-primary">मराठी</button>
-                        <button id="langEngBtn" class="btn btn-sm btn-outline-primary">English</button>
                     </div>
                 </div>
-            </nav>
 
-            <div class="container-fluid p-0">
-                <div class="card dashboard-card p-4 mb-4">
-                    <h4 class="fw-bold text-center mb-4 text-primary border-bottom pb-3" data-i18n="reportCardTitle" style="font-family:'Outfit';">कामाचा अहवाल</h4>
-                    
-                    <!-- Filters section matches screenshot -->
-                    <div class="row g-3 mb-4 align-items-end p-3 rounded-3" style="background:#f8fafc; border:1px solid #e2e8f0;">
-                        <div class="col-md-5 col-sm-6">
-                            <label class="form-label fw-bold text-dark small" data-i18n="filterTalukaLabel">तालुका निवडा:</label>
-                            <select id="filterTaluka" class="form-select">
-                                <option value="ALL" data-i18n="allTalukasOpt">सर्व तालुके</option>
-                                <?php foreach ($talukas as $tal): ?>
-                                    <option value="<?php echo htmlspecialchars($tal); ?>"><?php echo htmlspecialchars($tal); ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-5 col-sm-6">
-                            <label class="form-label fw-bold text-dark small" data-i18n="filterSchoolLabel">शाळा निवडा:</label>
-                            <select id="filterSchool" class="form-select">
-                                <option value="ALL" data-i18n="allSchoolsOpt">सर्व शाळा</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2 col-sm-12">
-                            <label class="form-label fw-bold text-dark small" style="visibility:hidden;">Search</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                                <input type="text" id="filterSearch" class="form-control border-start-0" placeholder="शोधा..." data-i18n-placeholder="filterSearchPlaceholder">
-                            </div>
-                        </div>
+                <!-- Entries Select & Top Pagination Info -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="entries-text d-flex align-items-center">
+                        Show 
+                        <select class="form-select form-select-sm mx-2" style="width: 70px;" id="pageSize" onchange="changePageSize()">
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                        entries
                     </div>
-
-                    <!-- Entries size selection & Count status display -->
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span data-i18n="showEntriesLabel">दाखवा</span>
-                            <select id="pageSize" class="form-select form-select-sm d-inline-block" style="width: auto;">
-                                <option value="10" selected>10</option>
-                                <option value="25">25</option>
-                                <option value="50">50</option>
-                                <option value="100">100</option>
-                            </select>
-                            <span data-i18n="entriesLabel">नोंदी</span>
-                        </div>
-                        <div id="entriesInfoTop" class="text-muted small"></div>
-                    </div>
-
-                    <!-- Work Report Table -->
-                    <div class="table-responsive">
-                        <table id="reportTable" class="table table-hover border rounded-3 overflow-hidden">
-                            <thead>
-                                <tr>
-                                    <th class="fw-bold" data-i18n="thSr">अनु.क्र.</th>
-                                    <th class="fw-bold" data-i18n="thSchool">शाळा</th>
-                                    <th class="fw-bold" data-i18n="thTaluka">तालुका</th>
-                                    <th class="fw-bold" data-i18n="thProgress">कामाची प्रगती (%)</th>
-                                    <th class="fw-bold" data-i18n="thWorkType">कामाचा प्रकार</th>
-                                    <th class="fw-bold" data-i18n="thWorkName">कामाचे नाव</th>
-                                    <th class="fw-bold text-center" data-i18n="thDetails">तपशील</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tableBody">
-                                <!-- Loaded dynamically via JavaScript -->
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Bottom Count & Pagination -->
-                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
-                        <div id="entriesInfo" class="text-muted small"></div>
-                        <nav>
-                            <ul id="pagination" class="pagination pagination-sm mb-0">
-                                <!-- Pagination links dynamically created -->
-                            </ul>
-                        </nav>
-                    </div>
-
-                </div>
-            </div>
-
-            <div class="ceo-fixed-footer">
-                <?php include '../include/website_footer.php'; ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- Detailed Progress Stages Modal -->
-    <div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content border-0" style="border-radius:24px; box-shadow:0 20px 50px rgba(0,0,0,0.15);">
-                <div class="modal-header text-white" style="background: linear-gradient(135deg, #7f2ab3 0%, #2d064d 100%); border-top-left-radius:24px; border-top-right-radius:24px;">
-                    <h5 class="modal-title fw-bold" id="detailsModalLabel" data-i18n="modalTitle">कामाच्या प्रगतीचे टप्पे</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4">
-                    <div class="mb-4 p-3 bg-light rounded-3">
-                        <div class="row g-2 text-dark">
-                            <div class="col-md-6"><strong data-i18n="thSchool">शाळा</strong>: <span id="modalSchoolName" class="fw-semibold"></span></div>
-                            <div class="col-md-6"><strong data-i18n="thTaluka">तालुका</strong>: <span id="modalTalukaName" class="fw-semibold"></span></div>
-                            <div class="col-md-12 mt-2"><strong data-i18n="thWorkName">कामाचे नाव</strong>: <span id="modalWorkName" class="fw-semibold text-primary"></span></div>
-                        </div>
-                    </div>
-                    
-                    <!-- Stages List -->
-                    <div class="table-responsive border rounded-3 overflow-hidden">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="fw-bold" style="width: 15%;" data-i18n="stageNoLabel">टप्पा क्रमांक:</th>
-                                    <th class="fw-bold" style="width: 45%;" data-i18n="reportCardTitle">टप्पा नाव</th>
-                                    <th class="fw-bold text-center" style="width: 25%;" data-i18n="statusLabel">स्थिती:</th>
-                                    <th class="fw-bold text-end" style="width: 15%;" data-i18n="thProgress">प्रगती (%)</th>
-                                </tr>
-                            </thead>
-                            <tbody id="modalStagesBody">
-                                <!-- Loaded dynamically via click -->
-                            </tbody>
-                        </table>
+                    <div class="entries-text" id="topPaginationSummary">
+                        Showing 1 to 10 of <?php echo $count_total; ?> entries
                     </div>
                 </div>
-                <div class="modal-footer border-top-0 p-3">
-                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal" data-i18n="modalClose">बंद करा</button>
+
+                <!-- Swipe hint for mobile -->
+                <div class="d-md-none text-end text-muted small mb-2">
+                    <i class="fa-solid fa-arrows-left-right me-1"></i> Swipe table to view more
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const langStrings = {
-            navTitle: { mar: 'कामाचा अहवाल', eng: 'Work Report' },
-            navDescription: { mar: 'शाळानिहाय कामाची प्रगती आणि टप्प्यांचा अहवाल.', eng: 'School-wise work progress and stages report.' },
-            reportCardTitle: { mar: 'कामाचा अहवाल', eng: 'Work Report' },
-            filterTalukaLabel: { mar: 'तालुका निवडा', eng: 'Select Taluka' },
-            filterSchoolLabel: { mar: 'शाळा निवडा', eng: 'Select School' },
-            filterSearchPlaceholder: { mar: 'शोधा...', eng: 'Search...' },
-            showEntriesLabel: { mar: 'दाखवा', eng: 'Show' },
-            entriesLabel: { mar: 'नोंदी', eng: 'entries' },
-            thSr: { mar: 'अनु.क्र.', eng: 'Sr. No.' },
-            thSchool: { mar: 'शाळा', eng: 'School' },
-            thTaluka: { mar: 'तालुका', eng: 'Taluka' },
-            thProgress: { mar: 'कामाची प्रगती (%)', eng: 'Work Progress (%)' },
-            thWorkType: { mar: 'कामाचा प्रकार', eng: 'Work Type' },
-            thWorkName: { mar: 'कामाचे नाव', eng: 'Work Name' },
-            thDetails: { mar: 'तपशील', eng: 'Details' },
-            btnView: { mar: 'पहा →', eng: 'View →' },
-            btnPrev: { mar: 'मागील', eng: 'Previous' },
-            btnNext: { mar: 'पुढील', eng: 'Next' },
-            allTalukasOpt: { mar: 'सर्व तालुके', eng: 'All Talukas' },
-            allSchoolsOpt: { mar: 'सर्व शाळा', eng: 'All Schools' },
-            selectTalukaFirstOpt: { mar: 'आधी तालुका निवडा', eng: 'Select Taluka First' },
-            modalTitle: { mar: 'कामाच्या प्रगतीचे टप्पे', eng: 'Work Progress Stages' },
-            modalClose: { mar: 'बंद करा', eng: 'Close' },
-            noStages: { mar: 'तपशीलवार टप्पे अद्याप जोडलेले नाहीत.', eng: 'Detailed stages have not been added yet.' },
-            stageNoLabel: { mar: 'टप्पा क्रमांक', eng: 'Stage No.' },
-            statusLabel: { mar: 'स्थिती', eng: 'Status' },
-            completedStatus: { mar: 'पूर्ण', eng: 'Completed' },
-            pendingStatus: { mar: 'प्रलंबित', eng: 'Pending' },
-            sideDashboard: { mar: 'CEO डॅशबोर्ड', eng: 'CEO Dashboard' },
-            sideCreateStages: { mar: 'टप्पे तयार करा', eng: 'Create Stages' },
-            sideStagesReport: { mar: 'टप्प्यांचा अहवाल', eng: 'Stages Report' },
-            sideWorkReport: { mar: 'कामाचा अहवाल', eng: 'Work Report' },
-            sideFundingReport: { mar: 'निधी अहवाल', eng: 'Funding Report' },
-            sideCreateUser: { mar: 'युझर तयार करा', eng: 'Create User' },
-            sideFundUtil: { mar: 'निधी वापर तपशील', eng: 'Fund Utilization Details' }
-        };
-
-        const schoolsDb = <?php echo json_encode($schoolsList); ?>;
-        const reportData = <?php echo json_encode($reportRows); ?>;
-        const stagesDb = <?php echo json_encode($stagesByWork); ?>;
-
-        let filteredData = [...reportData];
-        let currentPage = 1;
-        let pageSize = 10;
-
-        // Populate schools dropdown based on taluka selection
-        function updateSchoolsDropdown(taluka) {
-            const schoolSelect = document.getElementById('filterSchool');
-            schoolSelect.innerHTML = '';
-
-            const currentLang = localStorage.getItem('ceoLang') || 'mar';
-
-            if (taluka === 'ALL') {
-                const opt = document.createElement('option');
-                opt.value = 'ALL';
-                opt.textContent = langStrings.selectTalukaFirstOpt[currentLang];
-                schoolSelect.appendChild(opt);
-                return;
-            }
-
-            const allOpt = document.createElement('option');
-            allOpt.value = 'ALL';
-            allOpt.textContent = langStrings.allSchoolsOpt[currentLang];
-            schoolSelect.appendChild(allOpt);
-
-            const filteredSchools = schoolsDb.filter(s => s.taluka_name === taluka);
-            filteredSchools.forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.school_name;
-                opt.textContent = s.school_name;
-                schoolSelect.appendChild(opt);
-            });
-        }
-
-        // Apply filters
-        function applyFilters() {
-            const taluka = document.getElementById('filterTaluka').value;
-            const school = document.getElementById('filterSchool').value;
-            const query = document.getElementById('filterSearch').value.toLowerCase().trim();
-
-            filteredData = reportData.filter(row => {
-                const matchesTaluka = (taluka === 'ALL' || row.taluka_name === taluka);
-                const matchesSchool = (school === 'ALL' || row.school_name === school);
                 
-                const matchesQuery = !query || 
-                    (row.taluka_name && row.taluka_name.toLowerCase().includes(query)) ||
-                    (row.school_name && row.school_name.toLowerCase().includes(query)) ||
-                    (row.work_name && row.work_name.toLowerCase().includes(query)) ||
-                    (row.work_type && row.work_type.toLowerCase().includes(query));
+                <!-- TABLE -->
+                <div class="table-container shadow-sm mb-3">
+                    <table class="table table-bordered w-100" id="workTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 6%;">Sr. No. <i class="fa-solid fa-caret-up ms-1 text-white-50"></i></th>
+                                <th style="width: 12%;"><span class="lang-label" data-en="Taluka" data-mr="तालुका">Taluka</span></th>
+                                <th style="width: 17%;"><span class="lang-label" data-en="School Name" data-mr="शाळेचे नाव">School Name</span></th>
+                                <th style="width: 12%;"><span class="lang-label" data-en="Work Type" data-mr="कामाचा प्रकार">Work Type</span></th>
+                                <th style="width: 22%;"><span class="lang-label" data-en="Work Name" data-mr="कामाचे नाव">Work Name</span></th>
+                                <th style="width: 9%;">View</th>
+                                <th style="width: 11%;">Status</th>
+                                <th style="width: 11%;">Duration<br>(Days)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <?php
+                            if (count($works) > 0) {
+                                foreach ($works as $index => $work) {
+                                    $sr_no = $index + 1;
+                                    $work_id = $work['work_id'];
+                                    $taluka = htmlspecialchars($work['taluka_name']);
+                                    $taluka_mr = htmlspecialchars($work['taluka_name_mr'] ?? $work['taluka_name']);
+                                    $school = htmlspecialchars($work['school_name']);
+                                    $school_mr = htmlspecialchars($work['school_name_mr'] ?? $work['school_name']);
+                                    $work_type = htmlspecialchars($work['display_wtype']);
+                                    $work_name = htmlspecialchars($work['work_name']);
+                                    
+                                    $status = $work['mock_status'];
+                                    $status_class = ($status == "Pending") ? "status-pending" : (($status == "In Progress") ? "status-progress" : "status-completed");
+                                    
+                                    $duration_days = $work['duration_days'];
+                                    
+                                    $duration_html = "<div class='fw-bold text-dark'>{$duration_days} Day" . ($duration_days > 1 ? "s" : "") . "</div>";
+                                    
+                                    $safe_name = htmlspecialchars($work_name, ENT_QUOTES);
+                                    $safe_taluka = htmlspecialchars($taluka, ENT_QUOTES);
+                                    $safe_school = htmlspecialchars($school, ENT_QUOTES);
+                                    $safe_type = htmlspecialchars($work_type, ENT_QUOTES);
 
-                return matchesTaluka && matchesSchool && matchesQuery;
+                                    echo "<tr class='data-row' data-taluka='{$safe_taluka}' data-taluka-mr='{$taluka_mr}' data-school='{$safe_school}' data-school-mr='{$school_mr}'>";
+                                    echo "<td data-label='Sr. No.'>{$sr_no}</td>";
+                                    echo "<td data-label='Taluka'><span class='lang-text' data-en='{$taluka}' data-mr='{$taluka_mr}'>{$taluka}</span></td>";
+                                    echo "<td data-label='School Name'><span class='lang-text' data-en='{$school}' data-mr='{$school_mr}'>{$school}</span></td>";
+                                    echo "<td data-label='Work Type'>{$work_type}</td>";
+                                    echo "<td data-label='Work Name' class='work-name-cell'>{$work_name}</td>";
+                                    
+                                    echo "<td data-label='View'><button class='btn-view shadow-sm' onclick=\"viewStages({$work_id})\"><i class='fa-solid fa-eye me-1'></i> View</button></td>";
+                                    echo "<td data-label='Status'><span class='badge-status {$status_class}'>{$status}</span></td>";
+                                    echo "<td data-label='Duration (Days)'>{$duration_html}</td>";
+                                    
+                                    echo "</tr>";
+                                }
+                            }
+                            ?>
+                            <tr id="noRecordsRow" style="display: none;">
+                                <td colspan="8" class="text-center py-4 text-muted fw-bold">No records found matching your filters.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Bottom Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <div class="entries-text" id="bottomPaginationSummary">
+                        Showing 1 to 10 of <?php echo $count_total; ?> entries
+                    </div>
+                    <nav>
+                        <ul class="pagination mb-0" id="paginationControls">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </nav>
+                </div>
+
+        </div> <!-- /content-area -->
+        
+        <!-- FOOTER -->
+        <div class="sachiv-fixed-footer ceo-fixed-footer">
+            <?php include '../include/website_footer.php'; ?>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    const talukaSchools = <?php echo json_encode($taluka_schools); ?>;
+
+    // Language Selection Logic
+    let currentLang = 'en';
+    function changeLanguage(lang) {
+        currentLang = lang;
+        
+        // Update all elements with data-en and data-mr
+        document.querySelectorAll('[data-en][data-mr]').forEach(el => {
+            el.textContent = el.getAttribute(`data-${currentLang}`);
+        });
+    }
+
+    // Sidebar Toggle
+    document.addEventListener("DOMContentLoaded", function () {
+        const menuBtn = document.getElementById("menuToggle");
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        if(menuBtn) {
+            menuBtn.addEventListener("click", function () {
+                sidebar.classList.toggle("active");
+                if(overlay) overlay.classList.toggle("active");
             });
-
-            currentPage = 1;
-            renderTable();
         }
-
-        // Render table page
-        function renderTable() {
-            const start = (currentPage - 1) * pageSize;
-            const end = Math.min(start + pageSize, filteredData.length);
-            const pageData = filteredData.slice(start, end);
-
-            const tableBody = document.getElementById('tableBody');
-            tableBody.innerHTML = '';
-
-            const currentLang = localStorage.getItem('ceoLang') || 'mar';
-            const btnText = langStrings.btnView[currentLang];
-
-            if (pageData.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">माहिती उपलब्ध नाही (No records found)</td></tr>`;
-                document.getElementById('entriesInfo').textContent = '';
-                document.getElementById('entriesInfoTop').textContent = '';
-                document.getElementById('pagination').innerHTML = '';
-                return;
-            }
-
-            pageData.forEach((row, index) => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${start + index + 1}</td>
-                    <td><strong class="text-dark">${escapeHtml(row.school_name)}</strong></td>
-                    <td>${escapeHtml(row.taluka_name)}</td>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-grow-1" style="height: 6px; background: #e2e8f0; border-radius: 4px;">
-                                <div class="progress-bar" role="progressbar" style="width: ${row.progress_percentage}%; background-color: #2563eb; border-radius: 4px;" aria-valuenow="${row.progress_percentage}" aria-valuemin="0" aria-valuemax="100"></div>
-                            </div>
-                            <span class="small fw-bold font-monospace">${row.progress_percentage}%</span>
-                        </div>
-                    </td>
-                    <td><span class="badge ${row.work_type === 'CIVILIAN' ? 'bg-info-soft text-info' : 'bg-primary-soft text-primary'} px-2 py-1">${escapeHtml(row.work_type)}</span></td>
-                    <td>${escapeHtml(row.work_name)}</td>
-                    <td class="text-center">
-                        <button onclick="showDetails(${row.id})" class="btn btn-sm btn-primary px-3 py-1 d-inline-flex align-items-center gap-1" style="border-radius:6px; font-weight:500;">
-                            <span>${btnText}</span>
-                        </button>
-                    </td>
-                `;
-                tableBody.appendChild(tr);
+        if(overlay) {
+            overlay.addEventListener("click", function () {
+                sidebar.classList.remove("active");
+                overlay.classList.remove("active");
             });
-
-            // Update entries info texts
-            let infoText = "";
-            if (currentLang === 'mar') {
-                infoText = `नोंदी ${start + 1} ते ${end} (एकूण ${filteredData.length} पैकी)`;
-            } else {
-                infoText = `Showing ${start + 1} to ${end} of ${filteredData.length} entries`;
-            }
-            document.getElementById('entriesInfo').textContent = infoText;
-            document.getElementById('entriesInfoTop').textContent = infoText;
-
-            renderPagination();
         }
-
-        // Render pagination links
-        function renderPagination() {
-            const pageCount = Math.ceil(filteredData.length / pageSize);
-            const container = document.getElementById('pagination');
-            container.innerHTML = '';
-
-            const currentLang = localStorage.getItem('ceoLang') || 'mar';
-
-            // Previous button
-            const prevLi = document.createElement('li');
-            prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
-            prevLi.innerHTML = `<button class="page-link" onclick="changePage(${currentPage - 1})">${langStrings.btnPrev[currentLang]}</button>`;
-            container.appendChild(prevLi);
-
-            // Page numbers
-            for (let i = 1; i <= pageCount; i++) {
-                if (i === 1 || i === pageCount || (i >= currentPage - 2 && i <= currentPage + 2)) {
-                    const li = document.createElement('li');
-                    li.className = `page-item ${currentPage === i ? 'active' : ''}`;
-                    li.innerHTML = `<button class="page-link" onclick="changePage(${i})">${i}</button>`;
-                    container.appendChild(li);
-                } else if (i === currentPage - 3 || i === currentPage + 3) {
-                    const li = document.createElement('li');
-                    li.className = 'page-item disabled';
-                    li.innerHTML = '<span class="page-link">...</span>';
-                    container.appendChild(li);
-                }
-            }
-
-            // Next button
-            const nextLi = document.createElement('li');
-            nextLi.className = `page-item ${currentPage === pageCount ? 'disabled' : ''}`;
-            nextLi.innerHTML = `<button class="page-link" onclick="changePage(${currentPage + 1})">${langStrings.btnNext[currentLang]}</button>`;
-            container.appendChild(nextLi);
-        }
-
-        function changePage(page) {
-            currentPage = page;
-            renderTable();
-        }
-
-        // Modal stages popup
-        function showDetails(id) {
-            const row = reportData.find(r => r.id === id);
-            if (!row) return;
-
-            document.getElementById('modalSchoolName').textContent = row.school_name;
-            document.getElementById('modalTalukaName').textContent = row.taluka_name;
-            document.getElementById('modalWorkName').textContent = row.work_name;
-
-            const stagesBody = document.getElementById('modalStagesBody');
-            stagesBody.innerHTML = '';
-
-            const currentLang = localStorage.getItem('ceoLang') || 'mar';
-            const workStages = stagesDb[id] || [];
-
-            if (workStages.length === 0) {
-                stagesBody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">${langStrings.noStages[currentLang]}</td></tr>`;
-            } else {
-                workStages.forEach(stg => {
-                    const statusText = stg.is_completed === 1 ? langStrings.completedStatus[currentLang] : langStrings.pendingStatus[currentLang];
-                    const statusBadge = stg.is_completed === 1 ? 'bg-success text-white' : 'bg-warning text-dark';
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td class="font-monospace fw-bold">${stg.stage_no}</td>
-                        <td class="fw-semibold text-dark">${escapeHtml(stg.stage_name)}</td>
-                        <td class="text-center"><span class="badge ${statusBadge} px-2 py-1">${statusText}</span></td>
-                        <td class="text-end font-monospace fw-bold">${stg.progress_percentage}%</td>
-                    `;
-                    stagesBody.appendChild(tr);
+        
+        // Populate school dropdown when taluka changes
+        document.getElementById('filterTaluka').addEventListener('change', function() {
+            const taluka = this.value;
+            const schoolSelect = document.getElementById('filterSchool');
+            schoolSelect.innerHTML = '<option value="">Select School</option>';
+            if (taluka && talukaSchools[taluka]) {
+                talukaSchools[taluka].forEach(school => {
+                    const opt = document.createElement('option');
+                    opt.value = school;
+                    opt.textContent = school;
+                    schoolSelect.appendChild(opt);
                 });
             }
+            handleFilterChange();
+        });
+        
+        applyFilters();
+    });
 
-            const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
-            modal.show();
+    // ---------------------------------
+    // Filter and Pagination Logic
+    // ---------------------------------
+    let currentPage = 1;
+    let filteredRows = [];
+    const allRows = Array.from(document.querySelectorAll('.data-row'));
+    
+    function handleFilterChange() {
+        currentPage = 1;
+        applyFilters();
+    }
+    
+    function changePageSize() {
+        currentPage = 1;
+        applyFilters();
+    }
+    
+    function changePage(page) {
+        currentPage = page;
+        renderTable();
+    }
+
+    function applyFilters() {
+        const nameFilter = document.getElementById('filterWorkName').value.toLowerCase().trim();
+        const talukaFilter = document.getElementById('filterTaluka').value;
+        const schoolFilter = document.getElementById('filterSchool').value;
+        
+        filteredRows = allRows.filter(row => {
+            const name = (row.querySelector('.work-name-cell').textContent || "").toLowerCase().trim();
+            const taluka = (row.getAttribute('data-taluka') || "").toLowerCase().trim();
+            const talukaMr = (row.getAttribute('data-taluka-mr') || "").toLowerCase().trim();
+            const school = (row.getAttribute('data-school') || "").toLowerCase().trim();
+            const schoolMr = (row.getAttribute('data-school-mr') || "").toLowerCase().trim();
+            
+            const matchName = !nameFilter || name.includes(nameFilter) || taluka.includes(nameFilter) || talukaMr.includes(nameFilter) || school.includes(nameFilter) || schoolMr.includes(nameFilter);
+            if (!matchName) return false;
+            
+            if (talukaFilter && taluka !== talukaFilter.toLowerCase().trim()) return false;
+            if (schoolFilter && school !== schoolFilter.toLowerCase().trim()) return false;
+            
+            return true;
+        });
+        
+        allRows.forEach(row => row.style.display = 'none');
+        renderTable();
+    }
+    
+    function renderTable() {
+        const pageSize = parseInt(document.getElementById('pageSize').value);
+        const totalItems = filteredRows.length;
+        
+        document.getElementById('noRecordsRow').style.display = (totalItems === 0) ? '' : 'none';
+        
+        const totalPages = Math.ceil(totalItems / pageSize) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = Math.min(startIdx + pageSize, totalItems);
+        
+        for (let i = startIdx; i < endIdx; i++) {
+            filteredRows[i].style.display = '';
         }
-
-        function setLanguagePage(lang) {
-            // Apply translation values to attributes
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (langStrings[key] && langStrings[key][lang]) {
-                    el.textContent = langStrings[key][lang];
+        
+        const summaryText = totalItems === 0 
+            ? "Showing 0 entries" 
+            : `Showing ${startIdx + 1} to ${endIdx} of ${totalItems} entries`;
+        document.getElementById('topPaginationSummary').textContent = summaryText;
+        document.getElementById('bottomPaginationSummary').textContent = summaryText;
+        
+        const ul = document.getElementById('paginationControls');
+        ul.innerHTML = '';
+        
+        if (totalPages > 1 || totalItems > 0) {
+            ul.innerHTML += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}"><a class="page-link" href="javascript:void(0)" onclick="changePage(${currentPage - 1})"><i class="fa-solid fa-angle-left me-1"></i> Previous</a></li>`;
+            
+            for(let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+                    ul.innerHTML += `<li class="page-item ${currentPage === p ? 'active' : ''}"><a class="page-link" href="javascript:void(0)" onclick="changePage(${p})">${p}</a></li>`;
+                } else if (p === currentPage - 2 || p === currentPage + 2) {
+                    ul.innerHTML += `<li class="page-item disabled"><a class="page-link" href="javascript:void(0)">...</a></li>`;
                 }
-            });
-
-            // Translate placeholders
-            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                const key = el.getAttribute('data-i18n-placeholder');
-                if (langStrings[key] && langStrings[key][lang]) {
-                    el.setAttribute('placeholder', langStrings[key][lang]);
-                }
-            });
-
-            // Update dropdown defaults text
-            const selectedTaluka = document.getElementById('filterTaluka').value;
-            updateSchoolsDropdown(selectedTaluka);
-
-            // Re-render table and pagination
-            renderTable();
-
-            document.getElementById('langMarBtn').classList.toggle('btn-primary', lang === 'mar');
-            document.getElementById('langMarBtn').classList.toggle('btn-outline-primary', lang !== 'mar');
-            document.getElementById('langEngBtn').classList.toggle('btn-primary', lang === 'eng');
-            document.getElementById('langEngBtn').classList.toggle('btn-outline-primary', lang !== 'eng');
+            }
+            
+            ul.innerHTML += `<li class="page-item ${currentPage === totalPages || totalItems === 0 ? 'disabled' : ''}"><a class="page-link" href="javascript:void(0)" onclick="changePage(${currentPage + 1})">Next <i class="fa-solid fa-angle-right ms-1"></i></a></li>`;
         }
+    }
 
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/[&<>"'`]/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;', '`': '&#96;'
-            }[m]));
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const mobileSidebarToggle = document.getElementById('mobileSidebarToggle');
-            const sidebar = document.getElementById('sidebar');
-
-            if (mobileSidebarToggle && sidebar) {
-                mobileSidebarToggle.addEventListener('click', e => {
-                    e.stopPropagation();
-                    sidebar.classList.toggle('active');
-                });
-                document.addEventListener('click', e => {
-                    if (window.innerWidth <= 991 && sidebar.classList.contains('active')) {
-                        if (!sidebar.contains(e.target) && e.target !== mobileSidebarToggle) {
-                            sidebar.classList.remove('active');
+    window.viewStages = function(workId) {
+        fetch('get_work_stages.php?work_id=' + workId)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                let html = '<div class="text-start mt-2">';
+                html += '<h5 class="fw-bold mb-4 text-center pb-3" style="color: #1e293b; border-bottom: 2px dashed #cbd5e1;">' + (data.work_name || 'Work Progress') + '</h5>';
+                html += '<div class="stages-container" style="max-height: 400px; overflow-y: auto; padding-right: 10px; padding-top: 10px;">';
+                
+                if (data.stages && data.stages.length > 0) {
+                    let overall_pct = 0;
+                    data.stages.forEach(stage => {
+                        let pct = parseFloat(stage.progress_percentage || 0);
+                        overall_pct += pct;
+                        let imageBtn = '';
+                        let imageHtml = '';
+                        
+                        if (stage.live_image) {
+                            let rawImages = stage.live_image.split(',');
+                            let validImages = rawImages.map(img => img.trim()).filter(img => img !== '' && img !== 'undefined' && img.length > 5);
+                            
+                            if (validImages.length > 0) {
+                                let uniqueId = 'img_' + Math.random().toString(36).substr(2, 9);
+                                
+                                imageBtn = '';
+                                
+                                imageHtml = '<div id="' + uniqueId + '" class="mt-3 bg-white p-3 rounded-3 border shadow-sm">';
+                                imageHtml += '  <div class="d-flex overflow-auto gap-2 pb-2 mb-2 justify-content-center" style="white-space: nowrap; max-width: 100%;">';
+                                
+                                validImages.forEach(img => {
+                                    let imgUrl = '../' + img;
+                                    imageHtml += '      <img src="' + imgUrl + '" alt="Live Location Photo" class="rounded-2 shadow-sm d-inline-block" style="height: 160px; width: 240px; object-fit: cover; border: 2px solid #f1f5f9; flex-shrink: 0;" onerror="this.style.display=\'none\';">';
+                                });
+                                
+                                imageHtml += '  </div>';
+                                imageHtml += '  <div class="d-flex flex-column align-items-center">';
+                                imageHtml += '      <div class="text-center" style="font-size: 11.5px; color: #475569; background: #f8fafc; padding: 6px 12px; border-radius: 6px; border: 1px solid #e2e8f0; width: 100%; max-width: 280px;">';
+                                imageHtml += '          <div class="mb-1 fw-bold text-dark"><i class="fa-solid fa-location-dot text-danger me-1"></i> Verified Geo-Tagged Location</div>';
+                                imageHtml += '          <div style="color: #6a1b9a;"><i class="fa-regular fa-calendar-check me-1"></i> ' + stage.updated_date + '</div>';
+                                imageHtml += '      </div>';
+                                imageHtml += '  </div>';
+                                imageHtml += '</div>';
+                            }
                         }
+
+                        html += '<div class="mb-4 p-3 rounded-4 shadow-sm border" style="background-color: #f8fafc; border-color: #e2e8f0; position: relative;">';
+                        
+                        if (pct >= 100) {
+                            html += '<div class="position-absolute shadow-sm" style="top: -10px; right: -10px; background: #10b981; color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;"><i class="fa-solid fa-check"></i></div>';
+                        }
+                        
+                        html += '   <div class="d-flex justify-content-between mb-2 align-items-center">';
+                        html += '       <span class="fw-bold" style="color: #334155; font-size: 14px;">Stage ' + stage.stage_no + ': ' + stage.stage_name + '</span>';
+                        html += '       <span class="fw-bold" style="color: #6a1b9a; font-size: 15px;">' + pct.toFixed(2) + '%</span>';
+                        html += '   </div>';
+                        html += '   <div class="progress mb-1 shadow-sm" style="height: 10px; border-radius: 10px; background-color: #e2e8f0; overflow: hidden;">';
+                        html += '       <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: ' + pct + '%; background: linear-gradient(90deg, #6a1b9a, #d946ef);"></div>';
+                        html += '   </div>';
+                        html +=     imageBtn;
+                        html +=     imageHtml;
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                } else {
+                    html += '<div class="alert alert-info rounded-3 border-0"><i class="fa-solid fa-circle-info me-2"></i>No progress updated by HM yet.</div>';
+                }
+                html += '</div>';
+
+                Swal.fire({
+                    html: html,
+                    width: '550px',
+                    showCloseButton: true,
+                    showConfirmButton: false,
+                    padding: '2rem',
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg border-0'
                     }
                 });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'Failed to fetch stages data.' });
             }
-
-            // Filters listeners
-            document.getElementById('filterTaluka').addEventListener('change', (e) => {
-                updateSchoolsDropdown(e.target.value);
-                applyFilters();
-            });
-            document.getElementById('filterSchool').addEventListener('change', applyFilters);
-            document.getElementById('filterSearch').addEventListener('input', applyFilters);
-
-            document.getElementById('pageSize').addEventListener('change', (e) => {
-                pageSize = parseInt(e.target.value);
-                currentPage = 1;
-                renderTable();
-            });
-
-            document.getElementById('langMarBtn').addEventListener('click', () => {
-                localStorage.setItem('ceoLang', 'mar');
-                setLanguagePage('mar');
-            });
-            document.getElementById('langEngBtn').addEventListener('click', () => {
-                localStorage.setItem('ceoLang', 'eng');
-                setLanguagePage('eng');
-            });
-
-            // Init language
-            const urlParams = new URLSearchParams(window.location.search);
-            const saved = urlParams.get('lang') || localStorage.getItem('ceoLang') || 'mar';
-            
-            updateSchoolsDropdown('ALL');
-            setLanguagePage(saved);
+        })
+        .catch(err => {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Network Error.' });
         });
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    }
+
+    document.getElementById('btnExport').addEventListener('click', function() {
+        let csv = [];
+        const headers = ["Sr. No.", "Taluka", "School Name", "Work Type", "Work Name", "Status", "Duration"];
+        csv.push(headers.join(","));
+        
+        filteredRows.forEach(row => {
+            let rowData = [];
+            const cols = row.querySelectorAll("td");
+            // skip View column
+            for (let j = 0; j < cols.length; j++) {
+                if (j === 5) continue; // skip view button col
+                let data = cols[j].innerText.replace(/\n/g, ' ').replace(/"/g, '""');
+                rowData.push('"' + data + '"');
+            }
+            csv.push(rowData.join(","));
+        });
+        
+        const csvFile = new Blob([csv.join("\n")], {type: "text/csv"});
+        const downloadLink = document.createElement("a");
+        downloadLink.download = "work_report.csv";
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.style.display = "none";
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    });
+</script>
+
 </body>
 </html>
