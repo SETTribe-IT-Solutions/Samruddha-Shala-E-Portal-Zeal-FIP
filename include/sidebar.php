@@ -7,11 +7,12 @@ $role = $_SESSION['role'] ?? '';
 $sessionUsername = $_SESSION['username'] ?? '';
 $userFullName = '';
 $userRole = '';
+$userSchoolName = '';
 
 // Fetch user name and role from database
 if (!empty($sessionUsername)) {
     require_once __DIR__ . '/dbConfig.php';
-    $stmt = $conn->prepare('SELECT name, role FROM users WHERE username = ? LIMIT 1');
+    $stmt = $conn->prepare('SELECT name, role, school_name FROM users WHERE username = ? LIMIT 1');
     if ($stmt) {
         $stmt->bind_param('s', $sessionUsername);
         $stmt->execute();
@@ -19,6 +20,7 @@ if (!empty($sessionUsername)) {
         if ($result && $row = $result->fetch_assoc()) {
             $userFullName = $row['name'];
             $userRole = $row['role'];
+            $userSchoolName = $row['school_name'] ?? '';
             $role = strtoupper($userRole); // ensure sidebar menus use the DB role
         }
         $stmt->close();
@@ -94,6 +96,11 @@ if ($current_dir === 'Dashboard') {
             </div>
             <p class="mb-1 text-white fw-bold text-center" style="font-size: 1.05rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);"><?php echo htmlspecialchars($userFullName); ?></p>
             <span class="badge bg-white text-dark fw-bold shadow-sm" style="letter-spacing: 0.5px; font-size: 0.75rem; padding: 5px 10px; border-radius: 12px;"><?php echo htmlspecialchars($userRole); ?></span>
+            <?php if (!empty($userSchoolName)): ?>
+                <div class="mt-2 text-center text-white" style="font-size: 0.8rem; font-weight: 500; opacity: 0.95; line-height: 1.3; max-width: 90%; word-break: break-word; background: rgba(255,255,255,0.15); padding: 4px 8px; border-radius: 8px;">
+                    <i class="fa-solid fa-school me-1" style="font-size: 10px;"></i><?php echo htmlspecialchars($userSchoolName); ?>
+                </div>
+            <?php endif; ?>
         </div>
         
         <div class="logout-wrapper w-100 p-0 m-0">

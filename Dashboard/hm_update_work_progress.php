@@ -16,6 +16,13 @@ include '../include/dbConfig.php';
 $success_msg = '';
 $error_msg = '';
 
+$hm_id = $_SESSION['user_id'];
+$userQuery = "SELECT taluka, school_name FROM users WHERE id = '$hm_id'";
+$userRes = mysqli_query($conn, $userQuery);
+$userData = mysqli_fetch_assoc($userRes) ?: [];
+$hmTaluka = $userData['taluka'] ?? '';
+$hmSchool = $userData['school_name'] ?? '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $work_id = mysqli_real_escape_string($conn, $_POST['work_name']);
     $stages = $_POST['stage_name'] ?? [];
@@ -25,6 +32,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $remarks = $_POST['remarks'] ?? [];
 
     if (!empty($work_id)) {
+        // Resolve CEO Work ID to talukas_school_data ID
+        if (strpos($work_id, 'ceo_') === 0) {
+            $ceo_id = substr($work_id, 4);
+            $ceo_query = mysqli_query($conn, "SELECT work_name, work_type FROM ceo_create_stage WHERE id = '$ceo_id'");
+            if ($ceo_row = mysqli_fetch_assoc($ceo_query)) {
+                $w_name = mysqli_real_escape_string($conn, trim($ceo_row['work_name']));
+                $w_type = mysqli_real_escape_string($conn, trim($ceo_row['work_type']));
+                $hmTaluka_esc = mysqli_real_escape_string($conn, $hmTaluka);
+                $hmSchool_esc = mysqli_real_escape_string($conn, $hmSchool);
+                
+                $insert_sql = "INSERT INTO talukas_school_data (school_name, taluka_name, work_name, work_type, fund_source, is_active, created_date, updated_date) 
+                               VALUES ('$hmSchool_esc', '$hmTaluka_esc', '$w_name', '$w_type', 'Not Specified', 1, NOW(), NOW())";
+                mysqli_query($conn, $insert_sql);
+                $work_id = mysqli_insert_id($conn);
+            }
+        }
         for ($i = 0; $i < 4; $i++) {
             $stage_name = mysqli_real_escape_string($conn, $stages[$i] ?? '');
             $pct = isset($percentages[$i]) && $percentages[$i] !== '' ? (float)$percentages[$i] : 0;
@@ -87,37 +110,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$hm_id = $_SESSION['user_id'];
-$userQuery = "SELECT taluka, school_name FROM users WHERE id = '$hm_id'";
-$userRes = mysqli_query($conn, $userQuery);
-$userData = mysqli_fetch_assoc($userRes) ?: [];
-$hmTaluka = $userData['taluka'] ?? '';
-$hmSchool = $userData['school_name'] ?? '';
+$hmTaluka_esc = mysqli_real_escape_string($conn, $hmTaluka);
+$hmSchool_esc = mysqli_real_escape_string($conn, $hmSchool);
 
-$whereClause = "WHERE work_name IS NOT NULL AND work_name != ''";
-$wt_where = "WHERE work_type IS NOT NULL AND work_type != ''";
-if ($hmTaluka !== '' && $hmSchool !== '') {
-    $whereClause .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
-    $wt_where .= " AND taluka_name = '" . mysqli_real_escape_string($conn, $hmTaluka) . "' AND school_name = '" . mysqli_real_escape_string($conn, $hmSchool) . "'";
-}
-
-// Fetch distinct work types
-$work_types = [];
-$wt_query = mysqli_query($conn, "SELECT DISTINCT work_type FROM talukas_school_data $wt_where ORDER BY work_type ASC");
-if ($wt_query) {
-    while($row = mysqli_fetch_assoc($wt_query)){
-        $work_types[] = $row['work_type'];
-    }
-}
-
-// Fetch works with their IDs and work_types for filtering
 $works = [];
-$wn_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data $whereClause GROUP BY TRIM(work_name), TRIM(work_type) ORDER BY work_name ASC");
-if ($wn_query) {
-    while($row = mysqli_fetch_assoc($wn_query)){
-        $works[] = $row;
+$work_types = [];
+
+// 1. Fetch works from ceo_create_stage
+$ceo_query = mysqli_query($conn, "SELECT id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM ceo_create_stage ORDER BY work_name ASC");
+while($row = mysqli_fetch_assoc($ceo_query)) {
+    $works['ceo_'.$row['id']] = [
+        'id' => 'ceo_' . $row['id'],
+        'work_name' => $row['work_name'],
+        'work_type' => $row['work_type']
+    ];
+    $wt_normalized = strtoupper($row['work_type']) === 'CIVILIAN' ? 'Civilian' : (strtoupper($row['work_type']) === 'NON_CIVILIAN' || strtoupper($row['work_type']) === 'NON-CIVILIAN' ? 'Non-Civilian' : $row['work_type']);
+    $work_types[] = $wt_normalized;
+}
+
+// 2. Fetch works from talukas_school_data for this HM
+if ($hmTaluka !== '' && $hmSchool !== '') {
+    $tsd_query = mysqli_query($conn, "SELECT MIN(id) as id, TRIM(work_name) as work_name, TRIM(work_type) as work_type FROM talukas_school_data WHERE taluka_name = '$hmTaluka_esc' AND school_name = '$hmSchool_esc' GROUP BY TRIM(work_name), TRIM(work_type)");
+    while($row = mysqli_fetch_assoc($tsd_query)) {
+        $found_ceo = false;
+        foreach ($works as $ceo_key => $w) {
+            if ($w['work_name'] === $row['work_name'] && strtoupper($w['work_type']) === strtoupper($row['work_type'])) {
+                $works[$ceo_key]['id'] = $row['id'];
+                $found_ceo = true;
+                break;
+            }
+        }
+        
+        if (!$found_ceo) {
+            $works['tsd_'.$row['id']] = [
+                'id' => $row['id'],
+                'work_name' => $row['work_name'],
+                'work_type' => $row['work_type']
+            ];
+            $wt_normalized = strtoupper($row['work_type']) === 'CIVILIAN' ? 'Civilian' : (strtoupper($row['work_type']) === 'NON_CIVILIAN' || strtoupper($row['work_type']) === 'NON-CIVILIAN' ? 'Non-Civilian' : $row['work_type']);
+            $work_types[] = $wt_normalized;
+        }
     }
 }
+$works = array_values($works);
+$work_types = array_unique($work_types);
+sort($work_types);
+usort($works, function($a, $b) {
+    return strcmp($a['work_name'], $b['work_name']);
+});
 
 // Fetch CEO defined stages mapped by work name
 $ceo_stages = [];
